@@ -1,6 +1,15 @@
-# Asura's Wrath Recompiled
+# Asura's Wrath Recompiled (Android & zh-CN Fork)
 
-PC port of Asura's Wrath (`default.xex`, Title ID `43430817`) via Xbox 360 static PowerPC recompilation to C++23, rendered by the in-repo Vulkan renderer `mantra`.
+> **Fork of [PauloUbirajara/asuras-wrath-recomp](https://github.com/PauloUbirajara/asuras-wrath-recomp)** (based on `v0.5.1`).
+>
+> **Additions in this fork (`android-port` branch):**
+> - **Native Windows Android build**: `.\build.ps1 -Android` with DXC Android cross-build (`tools/build_dxc_android.ps1`) and optional `ASURA_SKIP_CODEGEN`.
+> - **Android storage & Turnip driver**: normalized external storage layout at `/sdcard/Games/AsurasWrath` and automatic Turnip driver sync.
+> - **Android fullscreen & auto-start**: fixed `GameActivity` fullscreen/cutout handling and direct auto-start into the game.
+> - **FPS overlay**: displays CPU and GPU frame times alongside FPS in the `mantra` renderer.
+> - **Simplified Chinese (`zh-CN`)**: full Simplified Chinese game & DLC translation pack (`assets/translations/zh-CN`) and Android UI localization.
+
+PC & Android port of Asura's Wrath (`default.xex`, Title ID `43430817`) via Xbox 360 static PowerPC recompilation to C++23, rendered by the in-repo Vulkan renderer `mantra`.
 
 > Note: made and tested on Linux. Windows (x64, ARM64) and Linux ARM64 builds are cross-compiled from Linux, less tested. An **experimental Android** build exists (arm64; touch controls or a controller; see [Android](#android-experimental)).
 
@@ -17,7 +26,7 @@ https://www.youtube.com/playlist?list=PLVyuezqTsTB0
 ## TL;DR (first run)
 
 1. Have your copy of the game ISO ready.
-2. Download your platform's build from [Releases](https://github.com/PauloUbirajara/asuras-wrath-recomp/releases) (or [build it](#3-build)).
+2. Download your platform's build from [Releases](https://github.com/081944/asuras-wrath-recomp/releases) (or [build it](#3-build)).
 3. Start `asura_wrath` (the `.AppImage` on Linux, the single `.exe` or the zip's `asura_wrath.exe` on Windows, the APK on Android): the launcher opens. On a first start it picks up a game folder, saves and DLC `.zip`s placed next to it.
 4. **Game data > Folders**: drop the `.iso` on the window and let it extract (Android: **Game › Extract an .iso…**).
 5. **Game data > Shaders**: build the shader cache (about 10 minutes, once), or **Import** `mantra_shaders.mshc` from the release.
@@ -45,7 +54,7 @@ https://www.youtube.com/playlist?list=PLVyuezqTsTB0
 
 ### Clone Repository
 ```bash
-git clone --recursive https://github.com/PauloUbirajara/asuras-wrath-recomp.git
+git clone --recursive https://github.com/081944/asuras-wrath-recomp.git
 cd asuras-wrath-recomp
 git -C thirdparty/XenosRecomp submodule update --init --recursive
 ```
@@ -109,16 +118,24 @@ tools/setup_windows_cross.sh
 
 The same with presets: `cmake --preset win-amd64-release-cross` then `cmake --build out/build/win-amd64-release-cross --parallel` (toolchain file `cmake/windows-cross.cmake`; `XWIN_DIR` and `LLVM_SUFFIX` override the SDK folder and the `-20` suffix).
 
-### Option E: Android (experimental), from Linux
+### Option E: Android (experimental), from Linux or Windows
 
 Gradle builds the same CMake project with the NDK, plus a Kotlin launcher (see [android/README.md](android/README.md)).
 
 ```bash
-# APKs in android/app/build/outputs/apk/release/ (universal, arm64-v8a, x86_64)
+# Linux: APKs in android/app/build/outputs/apk/release/ (universal, arm64-v8a, x86_64)
 ./build.sh --android
 
 # One ABI only (faster)
 ASURA_ABIS=arm64-v8a ./build.sh --android
+```
+
+```powershell
+# Windows (native PowerShell): builds arm64-v8a by default
+.\build.ps1 -Android
+
+# Specify ABI(s) or debug build
+.\build.ps1 -Android -Abis arm64-v8a -Config release
 ```
 
 The first build also cross-builds DXC for the on-phone shader builder (about 8 minutes per ABI); later builds reuse it.
@@ -253,6 +270,7 @@ Touch controls hide while a controller is connected; *Controls › Touch control
 - Brazilian Portuguese translation (*Settings > System > Language > Português (Brasil) - joao13*) by **XEX Brasil** and **Brazilian Warriors** (Xujozer, Angel Forgotten, Sergio-F), revised by JMC360, published at https://joao13traducoes.com/2021/07/x360-asura-wrath-xex-brasil-e-brazilian-warriors/. It ships in `assets/translations/pt-BR` (`CREDITS.txt` there), with the few lines it left in Spanish or untranslated completed; `tools/make_ptbr_pack.py` rebuilds it from the downloaded patch. Its translated images (title menu, Game Over, end screens) are included; the launcher gives the game a table of contents (`Xbox360TOC.txt`) with their new sizes, as the patch does.
 - Brazilian Portuguese translation of this project (*Settings > System > Language > Português (Brasil) - tradução própria*, work in progress), made from the game's English text (base game, Part IV, Lost Episodes 1 and 2, achievements). Names, people's credits and pictures with text stay as in the game. It ships in `assets/translations/pt-BR-hand` (`CREDITS.txt` there); `tools/make_ptbr_hand_pack.py` builds it.
 - Russian translation (*Settings > System > Language > Русский - void2012*) by **void2012**, a fan translation of the PS3 release from Russian forums. It ships in `assets/translations/ru` (`CREDITS.txt` there): its text and its redrawn fonts (the patch draws Cyrillic in place of Latin-1 letters), converted to the Xbox 360's files by `tools/make_ru_pack.py` from the translated PS3 game's `COOKEDPS3` folder, with "True Episode 18" translated as well. The menus' pictures stay in English, as in the patch. The Episode 19-22 DLC's subtitles are not translated: the patch left them in English, and they come with the DLC.
+- Simplified Chinese translation (*Settings > System > Language > 简体中文*) based on the Xbox 360 *阿修罗之怒 V3.0 典藏汉化版* fan translation (`assets/translations/zh-CN`, see `CREDITS.txt` there), covering the base game text, Chinese fonts, intro/autosave videos, achievements, and Part IV / Lost Episodes 1 & 2 DLC, alongside Simplified Chinese Android launcher strings.
 - Some Android GPU driver workarounds inspired by **Zandatsu** (https://github.com/dfdx047/Zandatsu) by dfdx047.
 - Upscalers: **AMD FidelityFX Super Resolution 1** (https://github.com/GPUOpen-Effects/FidelityFX-FSR), © Advanced Micro Devices, MIT license, and **Snapdragon Game Super Resolution 1** (https://github.com/SnapdragonGameStudios/snapdragon-gsr), © Qualcomm Innovation Center, BSD-3-Clause, and **NVIDIA Image Scaling** (https://github.com/NVIDIAGameWorks/NVIDIAImageScaling), © NVIDIA Corporation, MIT license (ported to a fragment shader); in `src/mantra_renderer/shaders/fsr1`, `sgsr` and `nis` with their licenses.
 - UI touch controls made possible by using **kenney.nl** Xbox and PlayStation gamepad assets (https://kenney.nl/assets/input-prompts)

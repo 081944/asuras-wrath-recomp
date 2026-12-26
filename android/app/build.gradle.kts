@@ -56,7 +56,7 @@ android {
         buildConfigField("String", "GIT_BRANCH", "\"${git("rev-parse", "--abbrev-ref", "HEAD")}\"")
         buildConfigField("String", "GIT_DATE", "\"${git("log", "-1", "--format=%cs")}\"")
         buildConfigField("String", "BUILD_DATE", "\"$buildDate\"")
-        buildConfigField("String", "REPOSITORY_URL", "\"https://github.com/PauloUbirajara/asuras-wrath-recomp\"")
+        buildConfigField("String", "REPOSITORY_URL", "\"https://github.com/081944/asuras-wrath-recomp\"")
         externalNativeBuild {
             cmake {
                 arguments += listOf(

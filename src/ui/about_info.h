@@ -9,7 +9,7 @@
 namespace asura::ui {
 
 inline constexpr const char* kRepositoryUrl =
-    "https://github.com/PauloUbirajara/asuras-wrath-recomp";
+    "https://github.com/081944/asuras-wrath-recomp";
 
 struct BuildInfo {
   std::string version;      // git describe (a tag, or the commit), "+ changes" if modified
