@@ -97,11 +97,11 @@ struct LauncherSettings {
   uint16_t menu_button = 0x0400;             // controller buttons for the in-game menu (input::SetMenuButtons): Guide
   uint16_t trace_button = 0x0020 | 0x0010;   // controller buttons that trace the next frame (input::SetTraceButtons): Back+Start
   bool menu_back_twice = false;              // Android: Back opens the in-game menu on a second press (GameActivity)
-  bool show_fps = false;                     // frame rate counter on screen
+  bool show_fps = true;                      // frame rate + CPU/GPU timing counter on screen
   int fps_corner = 0;                        // 0 top left, 1 top right, 2 bottom left, 3 bottom right
   int fps_cap = 30;                          // frame rate limit, 30 = the game's, 0 = unlimited
   bool skip_intro = false;                   // skip the logos and the autosave notice at start
-  bool skip_launcher = false;                // Play at once on start (Esc in game opens the launcher)
+  bool skip_launcher = true;                 // Play at once on start (Esc in game opens the launcher)
   bool discord_status = false;               // Discord shows where the player is (ui/discord_presence.h)
   bool no_letterbox = false;                 // realtime cutscenes without black bars (game/cutscene_bars.h)
   bool smooth_cutscenes = true;              // even cutscene camera motion above 30 fps (game/matinee_curves.h)

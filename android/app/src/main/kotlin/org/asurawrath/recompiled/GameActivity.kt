@@ -6,7 +6,11 @@ import android.os.Process
 import android.os.SystemClock
 import android.view.InputDevice
 import android.view.KeyEvent
+import android.view.WindowManager
 import android.widget.Toast
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
 import java.io.File
 import android.view.SurfaceHolder
 import org.libsdl.app.SDLActivity
@@ -39,6 +43,7 @@ class GameActivity : SDLActivity() {
         } catch (e: Exception) {
         }
         super.onCreate(savedInstanceState)
+        hideSystemBars()
         // The touch controls over the game's surface (Controls › Touch controls).
         touch = TouchControlsView(this).also {
             it.onTrace = ::traceNextFrame
@@ -89,12 +94,30 @@ class GameActivity : SDLActivity() {
 
     override fun onResume() {
         super.onResume()
+        hideSystemBars()
         applyScreenPadding()
         // After the in-game menu: its touch settings and the Back option.
         val config = LauncherConfig.load(AppFolders(this).config)
         touch?.reload(config)
         backTwice = config["menu_back"] == "twice"
         lastBack = 0L
+    }
+
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        if (hasFocus) hideSystemBars()
+    }
+
+    /** True edge-to-edge fullscreen: hides status & navigation bars and extends into cutouts. */
+    private fun hideSystemBars() {
+        window.attributes = window.attributes.apply {
+            layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
+        }
+        WindowCompat.setDecorFitsSystemWindows(window, false)
+        WindowInsetsControllerCompat(window, window.decorView).apply {
+            hide(WindowInsetsCompat.Type.systemBars())
+            systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+        }
     }
 
     // Controls › Controller › Back button: "Press twice" keeps the first

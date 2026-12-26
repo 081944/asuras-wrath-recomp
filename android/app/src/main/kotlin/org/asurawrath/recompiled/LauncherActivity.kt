@@ -380,14 +380,19 @@ open class LauncherActivity : AppCompatActivity() {
         // Imported settings the last run didn't get going with: the previous ones back.
         val putBack = ImportGuard.restoreIfFailed(folders.config)
         config = LauncherConfig.load(folders.config)
-        // Settings › System › Start the game directly: decided by each new
-        // launcher the app's icon opens. Not per process: after Back the
-        // process often stays cached, and the next open found it already used.
-        // A recreated launcher (language, rotation, a restored task) keeps the
-        // decision; the menu over the game never starts one.
+        ensureStandardFolders()
+        // Settings › System › Start the game directly (default ON): launch GameActivity
+        // immediately before inflating the launcher UI so there is zero launcher flash.
         if (savedInstanceState == null && !inGame) {
-            autoStart = config.bool("skip_launcher", false) &&
+            autoStart = config.bool("skip_launcher", true) &&
                 intent?.action == Intent.ACTION_MAIN && intent.hasCategory(Intent.CATEGORY_LAUNCHER)
+            if (autoStart && readyToStart()) {
+                autoStart = false
+                startActivity(Intent(this, GameActivity::class.java))
+                @Suppress("DEPRECATION") overridePendingTransition(0, 0)
+                finish()
+                return
+            }
         }
         // The launcher's language is the game's (Settings › System); set
         // again at each start (Android before 13 doesn't keep it).
@@ -542,8 +547,12 @@ open class LauncherActivity : AppCompatActivity() {
             if (status.state != JobState.RUNNING) refresh()
         }
         (getSystemService(Context.INPUT_SERVICE) as InputManager).registerInputDeviceListener(inputListener, null)
+        // Re-prepare folders on resume (e.g. right after granting All Files Access)
+        // so /sdcard/Games/AsurasWrath is initialized and launcher.cfg is loaded from there.
+        folders.prepare()
         // The game may have changed the settings (its in-game menu).
         config = LauncherConfig.load(folders.config)
+        ensureStandardFolders()
         val recreating = applyLanguage()
         refresh()
         // The build may have ended while the launcher was in the background.
@@ -572,7 +581,7 @@ open class LauncherActivity : AppCompatActivity() {
         if (IsoExtractService.status.state == JobState.RUNNING ||
             ShaderBuildService.status.state == JobState.RUNNING) return false
         val game = gameFolder()?.takeIf { gameFound() } ?: return false
-        if (!game.absolutePath.startsWith(folders.root.absolutePath) && !StorageAccess.granted(this)) return false
+        if (!game.absolutePath.startsWith(folders.appRoot.absolutePath) && !StorageAccess.granted(this)) return false
         if (shaderState(folders.shaderCache(config)).first != ShaderState.READY) return false
         if (config["game_data"].isNullOrEmpty()) {
             config["game_data"] = game.absolutePath  // as Play
@@ -1003,18 +1012,31 @@ open class LauncherActivity : AppCompatActivity() {
     private fun gameFound() = gameFolder()?.let { File(it, "default.xex").isFile } == true
 
     /**
-     * A Files folder of the player's own: not the default, inside the app's
-     * folder (Android/data/…), which Android deletes with the app, saves and
-     * all, and which other apps and the computer can't always reach.
+     * When All Files Access is granted, default data_folder to /sdcard/Games/AsurasWrath
+     * (matching other Xbox 360 ports) so the player doesn't have to pick it manually.
+     */
+    private fun ensureStandardFolders() {
+        if (!StorageAccess.granted(this)) return
+        val chosen = config["data_folder"]?.takeIf { it.isNotEmpty() }
+        if (chosen == null || insideAppFolder(File(chosen))) {
+            config["data_folder"] = folders.gamesDir.absolutePath
+            config.save()
+        }
+    }
+
+    /**
+     * A Files folder of the player's own: not inside the app's private folder
+     * (Android/data/…), which Android deletes with the app.
      */
     private fun filesChosen(): Boolean {
+        if (!StorageAccess.granted(this)) return false
         val chosen = config["data_folder"]?.takeIf { it.isNotEmpty() } ?: return false
         return !insideAppFolder(File(chosen))
     }
 
     private fun insideAppFolder(f: File): Boolean {
         val path = f.absolutePath + "/"
-        return path.startsWith(folders.root.absolutePath + "/") || path.startsWith(filesDir.absolutePath + "/")
+        return path.startsWith(folders.appRoot.absolutePath + "/") || path.startsWith(filesDir.absolutePath + "/")
     }
 
     /** True with a Files folder chosen; else asks for one (Play, the disc image, add-ons and the rest wait for it). */
@@ -1459,7 +1481,7 @@ open class LauncherActivity : AppCompatActivity() {
             toast(getString(R.string.game_needed))
             return
         }
-        if (!game.absolutePath.startsWith(folders.root.absolutePath) && !StorageAccess.granted(this)) {
+        if (!game.absolutePath.startsWith(folders.appRoot.absolutePath) && !StorageAccess.granted(this)) {
             choose(pickGame)
             return
         }
@@ -1488,11 +1510,7 @@ open class LauncherActivity : AppCompatActivity() {
         ) {
             requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 1)
         }
-        val name = runCatching {
-            contentResolver.query(uri, arrayOf(android.provider.OpenableColumns.DISPLAY_NAME), null, null, null)
-                ?.use { if (it.moveToFirst()) it.getString(0) else null }
-        }.getOrNull()?.substringBeforeLast('.')?.replace('/', '_')?.trim()?.takeIf { it.isNotEmpty() } ?: "game"
-        IsoExtractService.start(this, uri, File(folders.files(config), name), File(folders.files(config), "cache"))
+        IsoExtractService.start(this, uri, File(folders.files(config), "game"), File(folders.files(config), "cache"))
         showIsoExtract(IsoExtractService.status)
     }
 
@@ -3625,11 +3643,11 @@ open class LauncherActivity : AppCompatActivity() {
     private fun turboSet(): Set<String> =
         (config["turbo"] ?: "").split(',').map { it.trim().lowercase() }.filter { it.isNotEmpty() }.toSet()
     private val switchDefaults = mapOf(
-        "show_fps" to false, "skip_intro" to false, "no_letterbox" to false, "smooth_cutscenes" to true, "native_video" to true, "native_hud" to true, "msaa" to true, "fxaa" to false, "no_compression" to false, "dlc_shaders" to false, "toasts" to true, "detailed_logs" to false, "log_files" to true, "trace_picture" to true,
+        "show_fps" to true, "skip_intro" to false, "no_letterbox" to false, "smooth_cutscenes" to true, "native_video" to true, "native_hud" to true, "msaa" to true, "fxaa" to false, "no_compression" to false, "dlc_shaders" to false, "toasts" to true, "detailed_logs" to false, "log_files" to true, "trace_picture" to true,
         "fx_bloom" to true, "fx_depth_of_field" to true, "fx_motion_blur" to true, "fx_radial_blur" to true,
         "fx_ambient_occlusion" to true, "fx_light_shafts" to true, "fx_lens_flares" to true,
         "fx_distortion" to true, "touch_show" to true, "touch_hide_with_pad" to true,
-        "skip_launcher" to false,
+        "skip_launcher" to true,
     )
 
     /** The Touch layout line: as it comes, or how many are moved or resized. */
@@ -4345,6 +4363,10 @@ open class LauncherActivity : AppCompatActivity() {
     // which starts the game again once this process ends.
     private fun restartGame() {
         folders.restartRequest.writeText("game\n")
+        startActivity(
+            Intent(this, LauncherActivity::class.java)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+        )
         endGame()
     }
 
@@ -4383,7 +4405,7 @@ open class LauncherActivity : AppCompatActivity() {
             return
         }
         // A folder outside the app's own needs the access the picker asked for.
-        if (!game.absolutePath.startsWith(folders.root.absolutePath) && !StorageAccess.granted(this)) {
+        if (!game.absolutePath.startsWith(folders.appRoot.absolutePath) && !StorageAccess.granted(this)) {
             choose(pickGame)
             return
         }
