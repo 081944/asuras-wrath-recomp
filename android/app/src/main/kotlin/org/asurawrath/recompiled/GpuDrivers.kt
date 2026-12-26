@@ -92,6 +92,38 @@ class GpuDrivers(context: Context) {
         if (id.isNotEmpty() && id != REDIRECT) File(dir, id).deleteRecursively()
     }
 
+    /**
+     * Syncs an unpacked driver folder (meta.json + <libraryName>) from
+     * /sdcard/Games/AsurasWrath/driver/ into internal filesDir/gpu_drivers/<id>/
+     * so libadrenotools can dlopen it. Returns the installed driver id, or null.
+     */
+    fun syncFromExternal(externalDir: File): String? {
+        if (!supported || !externalDir.isDirectory) return null
+        val metaFile = File(externalDir, "meta.json")
+        if (!metaFile.isFile) return null
+        return runCatching {
+            val json = JSONObject(metaFile.readText())
+            val library = json.optString("libraryName")
+            val libFile = File(externalDir, library)
+            if (library.isEmpty() || !libFile.isFile) return null
+            val minApi = json.optInt("minApi", 0)
+            if (minApi > Build.VERSION.SDK_INT) return null
+            val label = listOf(json.optString("name"), json.optString("driverVersion"))
+                .filter { it.isNotEmpty() }.joinToString("-").ifEmpty { "driver" }
+            var id = label.replace(Regex("[^A-Za-z0-9._-]+"), "_").trim('_', '.').take(60).ifEmpty { "driver" }
+            if (id == REDIRECT) id = "${id}_"
+            val target = File(dir, id)
+            val dstLib = File(target, library)
+            val dstMeta = File(target, "meta.json")
+            if (!dstLib.isFile || dstLib.length() != libFile.length() || !dstMeta.isFile) {
+                target.mkdirs()
+                metaFile.copyTo(dstMeta, overwrite = true)
+                libFile.copyTo(dstLib, overwrite = true)
+            }
+            id
+        }.getOrNull()
+    }
+
     companion object {
         /** The drivers' own files (libadrenotools' file redirect). */
         const val REDIRECT = "file_redirect"

@@ -612,6 +612,7 @@ class AsuraWrathApp : public rex::ReXApp {
         // (On Android ExePath() stands for the app's own storage folder.)
         for (const auto& dir : {std::filesystem::current_path(ec) / "extracted",
                                 rex::filesystem::GetExecutableFolder() / "extracted",
+                                asura::platform::LauncherDir() / "game",
                                 asura::platform::ExePath().parent_path() / "extracted",
                                 asura::platform::LauncherDir() / "extracted"}) {
           if (std::filesystem::is_regular_file(dir / "default.xex", ec)) {

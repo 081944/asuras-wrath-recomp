@@ -1,32 +1,57 @@
 package org.asurawrath.recompiled
 
+import android.Manifest
 import android.content.Context
+import android.content.pm.PackageManager
+import android.os.Build
+import android.os.Environment
 import android.system.Os
 import android.util.Log
 import java.io.File
 
 /**
- * Where everything lives: the app's external files folder
- * (Android/data/org.asurawrath.recompiled/files), reachable over USB.
+ * Standardized storage layout matching other Xbox 360 ports under /sdcard/Games:
  *
- *   launcher.cfg          the launcher's settings (the game reads them too)
- *   extracted/            a place to copy the game to, found by default (a disc
- *                         image is extracted into the Files folder instead)
- *   asura_wrath_recomp/   the default Files folder: saves, cache/ (shader cache), logs/
- *   assets/               the launcher's art and the fan translations, unpacked from the APK
+ *   /sdcard/Games/AsurasWrath/
+ *     game/                 extracted Xbox 360 disc (default.xex, BCGame/)
+ *     cache/                shader cache (mantra_shaders.mshc), fonts
+ *     logs/                 runtime logs
+ *     launcher.cfg          launcher & game settings
+ *     titleid.txt           Xbox 360 Title ID (43430817)
+ *     .nomedia              keeps Android Gallery from indexing game assets
+ *     (saves / dlc / traces)
+ *
+ * App-private external storage (Android/data/org.asurawrath.recompiled/files)
+ * holds unpacked APK assets/ and the .restart IPC note, and falls back for
+ * launcher.cfg only before "All files access" is granted.
  */
 class AppFolders(private val context: Context) {
-    val root: File = context.getExternalFilesDir(null) ?: context.filesDir
+    /** App-private external files dir: unpacked APK assets/ and .restart note. */
+    val appRoot: File = context.getExternalFilesDir(null) ?: context.filesDir
+
+    /** Standardized shared game root: /storage/emulated/0/Games/AsurasWrath. */
+    val gamesDir: File = File(Environment.getExternalStorageDirectory(), "Games/AsurasWrath")
+
+    fun hasExternalAccess(): Boolean =
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            Environment.isExternalStorageManager()
+        } else {
+            context.checkSelfPermission(Manifest.permission.WRITE_EXTERNAL_STORAGE) ==
+                PackageManager.PERMISSION_GRANTED
+        }
+
+    /** Active launcher config root: /sdcard/Games/AsurasWrath once storage access is granted. */
+    val root: File get() = if (hasExternalAccess()) gamesDir else appRoot
 
     val config: File get() = File(root, "launcher.cfg")
-    val defaultGame: File get() = File(root, "extracted")
-    val defaultFiles: File get() = File(root, "asura_wrath_recomp")
+    val defaultGame: File get() = File(gamesDir, "game")
+    val defaultFiles: File get() = gamesDir
 
-    // An in-game Restart (platform_android.cpp ReplaceProcess) leaves this and
-    // ends the game's process; the launcher starts the game again.
-    val restartRequest: File get() = File(root, ".restart")
+    // An in-game Restart (platform_android.cpp ReplaceProcess) leaves this in
+    // ASURA_APP_DIR (appRoot) and ends the game's process; the launcher starts the game again.
+    val restartRequest: File get() = File(appRoot, ".restart")
 
-    /** The Files folder launcher.cfg names, else the default. */
+    /** The Files folder launcher.cfg names, else the default (/sdcard/Games/AsurasWrath). */
     fun files(config: LauncherConfig): File =
         config["data_folder"]?.takeIf { it.isNotEmpty() }?.let(::File) ?: defaultFiles
 
@@ -34,20 +59,50 @@ class AppFolders(private val context: Context) {
 
     /** A fan translation's unpacked files (src/ui/translation.h), null if `language` isn't one. */
     fun translation(language: Int): File? =
-        Translation.of(language)?.let { File(root, "assets/translations/${it.folder}") }
+        Translation.of(language)?.let { File(appRoot, "assets/translations/${it.folder}") }
 
     /**
      * Folders, the environment the native code reads, and the unpacked art.
      * Both processes call it: the game's before its library loads.
      */
     fun prepare() {
-        defaultGame.mkdirs()
-        defaultFiles.mkdirs()
-        // platform_android.cpp: ExePath() = $ASURA_APP_DIR/asura_wrath, so
-        // assets/ and launcher.cfg (LauncherDir) are found next to that.
-        Os.setenv("ASURA_APP_DIR", root.absolutePath, true)
-        // The SDK's user folder: $XDG_DATA_HOME/asura_wrath_recomp.
-        Os.setenv("XDG_DATA_HOME", root.absolutePath, true)
+        appRoot.mkdirs()
+        if (hasExternalAccess()) {
+            gamesDir.mkdirs()
+            File(gamesDir, "game").mkdirs()
+            File(gamesDir, "cache").mkdirs()
+            File(gamesDir, "logs").mkdirs()
+            val titleIdFile = File(gamesDir, "titleid.txt")
+            if (!titleIdFile.isFile) {
+                runCatching { titleIdFile.writeText("43430817\n") }
+            }
+            val nomedia = File(gamesDir, ".nomedia")
+            if (!nomedia.isFile) {
+                runCatching { nomedia.createNewFile() }
+            }
+            // Migrate any pre-permission launcher.cfg from appRoot into /sdcard/Games/AsurasWrath.
+            val legacyCfg = File(appRoot, "launcher.cfg")
+            val targetCfg = File(gamesDir, "launcher.cfg")
+            if (legacyCfg.isFile && !targetCfg.isFile) {
+                runCatching { legacyCfg.copyTo(targetCfg, overwrite = false) }
+            }
+            // Auto-sync an unpacked custom Vulkan driver placed in /sdcard/Games/AsurasWrath/driver/
+            // (matching MetalGearRising/driver/) and select it if gpu_driver is not yet configured.
+            GpuDrivers(context).syncFromExternal(File(gamesDir, "driver"))?.let { driverId ->
+                val cfg0 = LauncherConfig.load(config)
+                if (cfg0["gpu_driver"].isNullOrEmpty()) {
+                    cfg0["gpu_driver"] = driverId
+                    cfg0.save()
+                }
+            }
+        }
+        // platform_android.cpp: ExePath() = $ASURA_APP_DIR/asura_wrath (assets/ & .restart),
+        // LauncherDir() = $ASURA_LAUNCHER_DIR (launcher.cfg, controller_setup_android.txt).
+        Os.setenv("ASURA_APP_DIR", appRoot.absolutePath, true)
+        Os.setenv("ASURA_LAUNCHER_DIR", root.absolutePath, true)
+        val cfg = LauncherConfig.load(config)
+        Os.setenv("ASURA_DATA_DIR", files(cfg).absolutePath, true)
+        Os.setenv("XDG_DATA_HOME", appRoot.absolutePath, true)
         Os.setenv("XDG_CACHE_HOME", context.cacheDir.absolutePath, true)
         Os.setenv("HOME", root.absolutePath, true)
         // Custom GPU drivers (GpuDrivers.kt, src/platform/gpu_driver.cpp):
@@ -86,17 +141,17 @@ class AppFolders(private val context: Context) {
     // (src/input/controller_mappings.cpp), the game file check reads its
     // reference list (src/game/game_check.cpp).
     private fun unpackAssets() {
-        val stamp = File(root, "assets/.installed")
+        val stamp = File(appRoot, "assets/.installed")
         val version = context.packageManager.getPackageInfo(context.packageName, 0).lastUpdateTime.toString()
         if (stamp.isFile && stamp.readText() == version) return
         try {
-            copyAssetDir("ui", File(root, "assets/ui"))
-            File(root, "assets/translations").deleteRecursively()
-            copyAssetDir("translations", File(root, "assets/translations"))
-            File(root, "assets/buttons").deleteRecursively()
-            copyAssetDir("buttons", File(root, "assets/buttons"))
-            copyAssetDir("controllers", File(root, "assets/controllers"))
-            copyAssetDir("game_check", File(root, "assets/game_check"))
+            copyAssetDir("ui", File(appRoot, "assets/ui"))
+            File(appRoot, "assets/translations").deleteRecursively()
+            copyAssetDir("translations", File(appRoot, "assets/translations"))
+            File(appRoot, "assets/buttons").deleteRecursively()
+            copyAssetDir("buttons", File(appRoot, "assets/buttons"))
+            copyAssetDir("controllers", File(appRoot, "assets/controllers"))
+            copyAssetDir("game_check", File(appRoot, "assets/game_check"))
             stamp.writeText(version)
         } catch (e: Exception) {
             Log.e(TAG, "unpacking the assets failed", e)

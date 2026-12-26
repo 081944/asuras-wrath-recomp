@@ -26,7 +26,10 @@ std::filesystem::path ExePath() {
   return std::filesystem::path(dir) / "asura_wrath";
 }
 
-std::filesystem::path LauncherDir() { return ExePath().parent_path(); }
+std::filesystem::path LauncherDir() {
+  if (const char* dir = std::getenv("ASURA_LAUNCHER_DIR"); dir && *dir) return dir;
+  return ExePath().parent_path();
+}
 
 std::vector<std::string> ExeArgs() { return {"asura_wrath"}; }
 
