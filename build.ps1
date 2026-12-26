@@ -58,15 +58,20 @@ if ($Android) {
   }
 
   # Windows git checkouts without core.symlinks=true turn libmspack's symlinks
-  # into 1-line text files; materialize them from libmspack/mspack/ if needed.
-  $MspackCab = Join-Path $PSScriptRoot "thirdparty\rexglue\thirdparty\libmspack\cabextract\mspack"
-  $MspackReal = Join-Path $PSScriptRoot "thirdparty\rexglue\thirdparty\libmspack\libmspack\mspack"
+  # into 1-line text files; materialize them from libmspack/mspack/ if needed
+  # and mark them skip-worktree so the submodule stays clean in git status.
+  $MspackRoot = Join-Path $PSScriptRoot "thirdparty\rexglue\thirdparty\libmspack"
+  $MspackCab = Join-Path $MspackRoot "cabextract\mspack"
+  $MspackReal = Join-Path $MspackRoot "libmspack\mspack"
   if ((Test-Path $MspackCab) -and (Test-Path $MspackReal)) {
     Get-ChildItem $MspackCab -File | ForEach-Object {
       $first = Get-Content $_.FullName -TotalCount 1 -ErrorAction SilentlyContinue
       if ($first -like "../../libmspack/mspack/*") {
         $src = Join-Path $MspackReal $_.Name
-        if (Test-Path $src) { Copy-Item -Force $src $_.FullName }
+        if (Test-Path $src) {
+          Copy-Item -Force $src $_.FullName
+          git -C $MspackRoot update-index --skip-worktree "cabextract/mspack/$($_.Name)" 2>$null
+        }
       }
     }
   }
