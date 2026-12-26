@@ -29,6 +29,7 @@ namespace asura::ui {
 inline constexpr uint32_t kLanguagePortugueseBrazil = 9;
 inline constexpr uint32_t kLanguageRussian = 12;
 inline constexpr uint32_t kLanguagePortugueseBrazilHand = 13;
+inline constexpr uint32_t kLanguageChineseSimplified = 14;
 // Either Brazilian Portuguese translation (the launcher's own text is PT-BR for both).
 inline bool IsPortugueseBrazil(uint32_t language) {
   return language == kLanguagePortugueseBrazil || language == kLanguagePortugueseBrazilHand;

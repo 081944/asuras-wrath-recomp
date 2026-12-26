@@ -28,9 +28,11 @@ open class Translation(
             "INT", R.string.language_credit_ru) {  // the English files, translated
             override fun text(s: String) = RussianText.decode(s)
         }
+        val ZH_CN = Translation(AppFolders.LANGUAGE_ZH_CN, "zh-CN", "简体中文 - V3.0典藏汉化", "zh-CN",
+            "INT", R.string.language_credit_zhcn)  // the English files, translated to Simplified Chinese
 
         /** In the language list's order. */
-        val ALL = listOf(PT_BR, PT_BR_HAND, RU)
+        val ALL = listOf(PT_BR, PT_BR_HAND, RU, ZH_CN)
 
         fun of(language: Int): Translation? = ALL.firstOrNull { it.language == language }
     }

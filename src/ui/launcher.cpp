@@ -6039,6 +6039,7 @@ void LauncherDialog::DrawSystem(float scale) {
       {kLanguagePortugueseBrazil, "Português (Brasil) - joao13"},
       {kLanguagePortugueseBrazilHand, "Português (Brasil) - tradução própria"},
       {kLanguageRussian, "Русский - void2012"},
+      {kLanguageChineseSimplified, "简体中文 - V3.0典藏汉化"},
       {2, "日本語"}};
   const char* language_name = "English";
   for (const auto& l : kLanguages) {

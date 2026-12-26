@@ -81,7 +81,7 @@ struct LauncherSettings {
   int camera_shake = 100;  // camera shake, percent of the game's (game::SetCameraShake)
   int screen_padding = 0;  // Android: a black border around the picture, in dp (GameActivity)
   int window_width = 0, window_height = 0;  // windowed size, 0 = default (1280x720)
-  uint32_t language = 1;                    // user_language (XLanguage), 1 = English
+  uint32_t language = 14;                   // user_language / fan translation (14 = zh-CN, 1 = English)
   bool achievements_grid = false;           // Achievements page: grid instead of list
   std::string game_data;                    // game_data_root, empty = flag / default
   std::string data_folder;                  // where the game's files go (platform::CacheDir), empty = default

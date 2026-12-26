@@ -55,7 +55,10 @@ const Translation* Find(uint32_t language) {
   static const Translation portuguese_hand(kLanguagePortugueseBrazilHand, 5,
                                            "pt-BR-hand",  // over Spanish
                                            "The project's own translation, based on the English text.");
-  for (const Translation* t : {&portuguese, static_cast<const Translation*>(&russian), &portuguese_hand}) {
+  static const Translation chinese_simplified(kLanguageChineseSimplified, 1, "zh-CN",  // over English
+                                              "阿修罗之怒 V3.0 典藏汉化版（含本体及真结局/街霸联动 DLC）。");
+  for (const Translation* t : {&portuguese, static_cast<const Translation*>(&russian),
+                               &portuguese_hand, &chinese_simplified}) {
     if (t->Language() == language) return t;
   }
   return nullptr;

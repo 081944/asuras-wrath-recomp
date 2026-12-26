@@ -671,7 +671,7 @@ open class LauncherActivity : AppCompatActivity() {
     /** Sets the app's language to launcher.cfg's (AppCompat recreates the activity when it changes). */
     /** True when it changed the language: the launcher is recreated. */
     private fun applyLanguage(): Boolean {
-        val id = config.int("language", 1)
+        val id = config.int("language", AppFolders.LANGUAGE_ZH_CN)
         val tag = languages.firstOrNull { it.first == id }?.second?.second ?: "en"
         if (AppCompatDelegate.getApplicationLocales().toLanguageTags() != tag) {
             AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags(tag))
@@ -2014,7 +2014,7 @@ open class LauncherActivity : AppCompatActivity() {
 
     // --- Game data › Progress ------------------------------------------------------
 
-    private fun language() = config.int("language", 1)
+    private fun language() = config.int("language", AppFolders.LANGUAGE_ZH_CN)
 
     private fun episodes(): List<GameProgress.Episode> =
         gameFolder()?.takeIf { gameFound() }?.let { GameProgress.episodes(it, language()) } ?: emptyList()
@@ -3412,13 +3412,13 @@ open class LauncherActivity : AppCompatActivity() {
         }
     }
 
-    private fun languageName() = config.int("language", 1).let { id ->
+    private fun languageName() = config.int("language", AppFolders.LANGUAGE_ZH_CN).let { id ->
         languages.firstOrNull { it.first == id }?.second?.first ?: "English"
     }
 
     // The fan translation's credit under the language (Settings › System).
     private fun showLanguageCredit() {
-        val credit = Translation.of(config.int("language", 1))?.credit ?: 0
+        val credit = Translation.of(config.int("language", AppFolders.LANGUAGE_ZH_CN))?.credit ?: 0
         findViewById<TextView>(R.id.language_credit).apply {
             isVisible = credit != 0
             if (credit != 0) setText(credit)
@@ -4329,7 +4329,7 @@ open class LauncherActivity : AppCompatActivity() {
         // Sharp HUD as the game uses it: integer scaling turns it off (it applies live itself).
         fun sharpHud(c: LauncherConfig) = c.bool("native_hud", true) && !c.bool("integer_scaling", false)
         return fill(start) != fill(config) ||
-            start.int("language", 1) != config.int("language", 1) ||
+            start.int("language", AppFolders.LANGUAGE_ZH_CN) != config.int("language", AppFolders.LANGUAGE_ZH_CN) ||
             (start["game_data"] ?: "") != (config["game_data"] ?: "") ||
             (start["gpu_driver"] ?: "") != (config["gpu_driver"] ?: "") ||
             start.bool("no_letterbox", false) != config.bool("no_letterbox", false) ||

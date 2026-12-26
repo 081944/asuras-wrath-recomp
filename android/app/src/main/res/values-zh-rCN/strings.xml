@@ -1,0 +1,761 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="play">开始游戏</string>
+    <string name="play_anyway">仍然开始</string>
+    <string name="build_and_play">构建并开始</string>
+    <string name="shaders_needed_build">游戏需要着色器缓存才能正常渲染画面。立即构建，完成后将自动启动游戏。</string>
+    <string name="cancel">取消</string>
+    <string name="close">关闭</string>
+    <string name="choose_folder">选择文件夹…</string>
+    <string name="use_default">默认</string>
+    <string name="open_settings">打开设置</string>
+    <string name="menu">菜单</string>
+    <string name="off">关</string>
+    <string name="folder">文件夹</string>
+    <string name="location">位置</string>
+    <string name="not_on_android">Android 端暂未支持</string>
+    <string name="next_start">下次启动游戏时生效。</string>
+
+    <!-- 页面与分区 -->
+    <string name="page_game">游戏数据</string>
+    <string name="page_controls">控制</string>
+    <string name="page_settings">设置</string>
+    <string name="page_about">关于</string>
+    <string name="section_folders">目录</string>
+    <string name="section_shaders">着色器缓存</string>
+    <string name="section_saves">存档</string>
+    <string name="section_logs">日志</string>
+    <string name="section_traces">帧追踪</string>
+    <string name="section_progress">进度</string>
+    <string name="section_test">测试</string>
+    <string name="section_controller">手柄</string>
+    <string name="section_system">系统</string>
+    <string name="section_display">显示</string>
+    <string name="section_enhancements">增强</string>
+
+    <!-- 摘要 -->
+    <string name="summary_game">已找到游戏：%1$s</string>
+    <string name="summary_saves">上次保存：%1$s</string>
+    <plurals name="summary_logs">
+        <item quantity="other">%1$d 份日志</item>
+    </plurals>
+    <string name="summary_display">渲染分辨率 %1$s · %2$s</string>
+    <string name="summary_enhancements">帧率上限：%1$s</string>
+
+    <string name="notice_game">请先选择游戏目录：游戏数据 › 目录</string>
+    <string name="notice_shaders">着色器尚未构建：游戏数据 › 着色器缓存</string>
+
+    <!-- 游戏数据 › 目录 -->
+    <string name="game_folder">游戏目录</string>
+    <string name="game_not_chosen">尚未选择</string>
+    <string name="game_found">已找到 default.xex</string>
+    <string name="game_missing">此目录中未找到 default.xex，请选择解包后的游戏目录。</string>
+    <string name="game_missing_short">游戏目录缺少 default.xex</string>
+    <string name="game_hint">选择已解包的游戏目录，或在此直接解包光盘镜像（.iso）。</string>
+    <string name="iso_extract">解包 .iso 镜像…</string>
+    <string name="iso_title">正在解包光盘镜像</string>
+    <string name="iso_channel">光盘镜像解包</string>
+    <string name="iso_reading">正在读取光盘镜像…</string>
+    <string name="iso_not_disc">不是有效的 Xbox 360 光盘镜像</string>
+    <string name="iso_not_game">镜像中未找到 default.xex</string>
+    <string name="iso_no_space">存储空间不足：需要 %1$s，剩余 %2$s</string>
+    <string name="iso_stop">停止</string>
+    <string name="iso_progress">%1$d%% · %2$s</string>
+    <string name="iso_done">光盘镜像解包完成</string>
+    <string name="iso_stopped">解包已停止</string>
+    <string name="iso_failed">解包失败：%1$s</string>
+    <string name="game_needed">请先选择游戏目录。</string>
+    <string name="section_files">数据目录</string>
+    <string name="files_hint">存放存档、着色器缓存、日志、DLC 以及游戏数据（默认 /sdcard/Games/AsurasWrath）。</string>
+    <string name="files_required">需要选择一个外部存储目录。应用私有目录（Android/data）会随卸载一同被删除。</string>
+    <string name="files_not_chosen_short">请选择数据目录</string>
+    <string name="notice_files">请选择数据目录：游戏数据 › 目录</string>
+    <string name="files_choose_title">选择数据目录</string>
+    <string name="files_choose_text">存档、成就、着色器缓存、DLC 与游戏数据将存放在此处（例如 Games/AsurasWrath）。</string>
+    <string name="files_in_app_folder">请选择应用私有目录（Android/data）之外的文件夹。</string>
+    <string name="files_move_later">目录已更改，请等待当前任务完成后再迁移旧文件。</string>
+    <string name="files_move_title">迁移现有文件？</string>
+    <string name="files_move_text">旧数据目录中仍有存档、缓存或其他文件：\n%1$s\n\n是否迁移到新目录？</string>
+    <string name="files_move">迁移</string>
+    <string name="files_move_leave">保留原位</string>
+    <string name="files_moving">正在迁移文件…</string>
+    <string name="files_moved">文件迁移完成。</string>
+    <string name="files_move_failed">部分文件迁移失败：%1$s</string>
+
+    <!-- 游戏数据 › 着色器缓存 -->
+    <string name="shaders_ready">已就绪（%1$s）</string>
+    <string name="shaders_missing">缺失：缺少缓存会导致严重卡顿或画面黑屏</string>
+    <string name="shaders_outdated">版本过旧（v%1$d），请重新构建。</string>
+    <string name="shaders_unknown">当前版本无法识别此缓存（v%1$d），请重新构建。</string>
+    <string name="shaders_hint">可在本机一次性构建（耗时较长，建议充电运行），或在电脑端预编译后导入 mantra_shaders.mshc。</string>
+    <string name="shaders_releases">从最新发布页下载着色器缓存</string>
+    <string name="shaders_build">构建着色器缓存</string>
+    <string name="shaders_rebuild">全部重建</string>
+    <string name="shaders_build_continue">继续构建（已完成 %1$d 个着色器）</string>
+    <string name="shaders_build_start_over">从头开始</string>
+    <string name="shaders_build_stop">停止构建</string>
+    <string name="job_time_limit">已达到 Android 后台任务时长限制，可稍后继续，进度已保留。</string>
+    <string name="shaders_build_starting">正在启动…</string>
+    <string name="shaders_build_reading">正在读取游戏包：%1$d / %2$d</string>
+    <string name="shaders_build_translating">正在编译着色器：%1$d / %2$d</string>
+    <string name="shaders_build_done">着色器缓存构建完成。</string>
+    <string name="shaders_build_stopped">已停止，下次可从当前进度继续。</string>
+    <string name="shaders_build_failed">构建失败：%1$s</string>
+    <string name="shaders_build_channel">着色器缓存构建</string>
+    <string name="shaders_building">请等待着色器构建完成或先手动停止（游戏数据 › 着色器缓存）。</string>
+    <string name="shaders_import">导入着色器缓存…</string>
+    <string name="shaders_imported">着色器缓存已导入</string>
+    <string name="shaders_import_failed">无效的着色器缓存：%1$s</string>
+    <string name="shaders_needed">缺少着色器缓存时游戏无法正常渲染大部分画面。</string>
+
+    <!-- 游戏数据 › 存档 -->
+    <string name="saves_hint">游戏自动保存并加载统一存档。</string>
+    <string name="saves_none">暂无存档，开始新游戏后会自动创建。</string>
+    <string name="saves_none_short">暂无存档</string>
+    <string name="save_last">上次保存</string>
+    <string name="save_size">大小</string>
+    <string name="save_profile">档案</string>
+    <string name="save_delete">删除</string>
+    <string name="save_delete_title">删除存档？</string>
+    <string name="save_delete_text">游戏将从头开始，此操作无法撤销。</string>
+    <string name="save_deleted">存档已删除。</string>
+    <string name="save_delete_failed">无法删除存档。</string>
+    <string name="save_import_title">导入已有存档？</string>
+    <string name="save_import_hint">可从其他设备或 Xenia 导入（选择包含 SAVEDATA.DAT 的上级目录），导入后会作为当前存档启用。</string>
+    <string name="save_import">导入存档…</string>
+    <string name="save_elsewhere">在其他位置找到</string>
+    <string name="save_use">使用此存档</string>
+    <string name="save_import_in_game">请先退出游戏再导入存档，以免被覆盖。</string>
+    <string name="save_imported">存档已导入并设为当前使用。</string>
+    <string name="save_import_none">所选目录中未找到本游戏存档。</string>
+    <string name="save_import_same">该存档已在列表中，现已切换为当前使用。</string>
+    <string name="save_import_failed">导入存档失败：%1$s</string>
+    <string name="save_delete_slot_text">将从列表中移除，此操作无法撤销。</string>
+    <string name="save_add_to_list">添加到列表</string>
+    <string name="save_switched">已切换存档。</string>
+    <string name="save_from_device">本设备</string>
+    <string name="save_from">来源</string>
+    <string name="save_waiting">已保存的游戏</string>
+    <string name="save_in_use">使用中</string>
+
+    <!-- 游戏数据 › 日志 -->
+    <string name="logs_hint">每次启动游戏都会记录日志，点击可查看或分享用于排查问题。</string>
+    <string name="logs_none">暂无日志。</string>
+    <string name="detailed_logs">详细调试日志</string>
+    <string name="detailed_logs_hint">用于排查问题，会记录额外调试信息（文件较大，用完建议关闭）。</string>
+    <string name="log_files">写入日志文件</string>
+    <string name="log_files_hint">关闭后不再写入磁盘日志，下次启动生效。</string>
+    <string name="log_share">分享</string>
+    <string name="log_part_end">显示末尾 %1$s / 共 %2$s，分享可发送完整文件。</string>
+    <string name="log_part_start">显示开头 %1$s / 共 %2$s，分享可发送完整文件。</string>
+
+    <!-- 控制 -->
+    <string name="pad_connected">手柄：%1$s</string>
+    <string name="pad_none">未检测到手柄，连接后可在此测试。</string>
+    <string name="pad_none_short">未检测到手柄</string>
+    <string name="pad_test_hint">按键高亮显示映射后的实际游戏输入，阴影圆圈为摇杆死区。</string>
+    <string name="pad_hold_back">长按 B（圆圈）1 秒恢复手柄控制菜单。</string>
+    <string name="pad_test_hold_back">长按 B（圆圈）1 秒恢复光标操作。</string>
+    <string name="pad_up">上</string>
+    <string name="pad_down">下</string>
+    <string name="pad_left">左</string>
+    <string name="pad_right">右</string>
+    <string name="vibration">震动</string>
+    <string name="vibration_test">测试</string>
+    <string name="vibration_none">当前手柄不支持震动（或未连接）。</string>
+    <string name="deadzone_left">左摇杆死区</string>
+    <string name="deadzone_right">右摇杆死区</string>
+    <string name="deadzone_hint">摇杆漂移时可适当调高死区。</string>
+
+    <!-- 设置 › 系统 -->
+    <string name="language">语言</string>
+    <string name="theme">主题</string>
+    <string name="pad_cursor">手柄光标</string>
+    <string name="pad_cursor_game">游戏原生</string>
+    <string name="pad_cursor_ring">圆环</string>
+    <string name="pad_cursor_arrow">箭头</string>
+    <string name="pad_cursor_hint">左摇杆移动光标，A 确认，右摇杆滚动。</string>
+    <string name="pad_cursor_hint_no_art">左摇杆移动光标，A 确认，右摇杆滚动。</string>
+    <string name="pad_cursor_speed">光标速度：%1$d%%</string>
+    <string name="pad_cursor_size">光标大小：%1$d%%</string>
+    <string name="theme_dark">深色</string>
+    <string name="theme_parchment">羊皮纸（抽屉菜单）</string>
+    <string name="theme_light">浅色</string>
+    <string name="menu_at_start">启动时打开菜单</string>
+    <string name="language_hint">控制游戏菜单、字幕、成就以及本界面语言。</string>
+    <string name="skip_launcher">启动时直接进入游戏</string>
+    <string name="skip_launcher_hint">打开应用后直接进入游戏，游戏内按返回键仍可打开此菜单。</string>
+    <string name="toasts">成就解锁弹窗</string>
+    <string name="toasts_hint">游戏内解锁成就时在角落显示提示。</string>
+
+    <!-- 设置 › 显示 -->
+    <string name="render_resolution">渲染分辨率</string>
+    <string name="render_resolution_game">%1$d%%（%2$d × %3$d，原生）</string>
+    <string name="render_resolution_separate">分别设置宽和高</string>
+    <string name="integer_scaling">整数倍缩放</string>
+    <string name="integer_scaling_hint" formatted="false">按整数倍点对点放大画面，关闭高清 HUD 与超分。</string>
+    <string name="native_hud_integer">整数倍缩放时自动关闭。</string>
+    <string name="upscaler_integer">整数倍缩放时不使用。</string>
+    <string name="render_resolution_width">宽度 %1$d%%（%2$d px）</string>
+    <string name="render_resolution_height">高度 %1$d%%（%2$d px）</string>
+    <string name="render_resolution_hint">调低可提升帧率，高于 100% 画面更锐利（实验性）。</string>
+    <string name="texture_resolution">贴图分辨率</string>
+    <string name="texture_resolution_auto">自动</string>
+    <string name="texture_resolution_full">完整</string>
+    <string name="texture_resolution_hint">降低贴图尺寸可大幅节省显存，下次启动生效。</string>
+    <string name="aspect">宽屏适配</string>
+    <string name="aspect_screen">当前屏幕比例 %1$s:1；游戏原版为 16:9（1.78:1）。</string>
+    <string name="aspect_fit">适应高度（左右黑边）</string>
+    <string name="aspect_fill">适应宽度（裁切上下）</string>
+    <string name="aspect_fit_tall">适应宽度（上下黑边）</string>
+    <string name="aspect_fill_tall">适应高度（裁切左右）</string>
+    <string name="aspect_stretch">拉伸铺满</string>
+    <string name="aspect_fit_height">适应高度</string>
+    <string name="aspect_fit_width">适应宽度</string>
+    <string name="aspect_stretch_short">拉伸</string>
+    <string name="aspect_hint">设置非 16:9 屏幕上的画面填充方式。</string>
+    <string name="screen_padding">屏幕边距</string>
+    <string name="screen_padding_value">%1$d dp</string>
+    <string name="screen_padding_hint">在画面四周留出黑边，避免被圆角遮挡。</string>
+
+    <!-- 设置 › 增强 -->
+    <string name="fps_cap">帧率上限</string>
+    <string name="fps_value">%1$d fps</string>
+    <string name="fps_value_game">%1$d fps（原版）</string>
+    <string name="fps_unlimited">无限制</string>
+    <string name="fps_cap_hint">原版为 30 帧，高于 30 帧为实验性选项。</string>
+    <string name="show_fps">显示帧率与 CPU/GPU 耗时</string>
+    <string name="skip_intro">跳过开场 Logo</string>
+    <string name="skip_intro_hint">跳过片头 Logo 与自动存档提示，直达标题画面。</string>
+    <string name="no_letterbox">移除实时过场黑边</string>
+    <string name="no_letterbox_hint">实时演算过场铺满全屏，预渲染视频保持原比例，下次启动生效。</string>
+    <string name="smooth_cutscenes">高于 30 帧时平滑过场镜头</string>
+    <string name="smooth_cutscenes_hint">消除高帧率下的过场镜头抖动，下次启动生效。</string>
+    <string name="native_hud">低渲染倍率下保持高清 HUD</string>
+    <string name="native_hud_hint">渲染分辨率低于 100% 时以原分辨率绘制 UI 与字幕，下次启动生效。</string>
+    <string name="msaa">边缘平滑（MSAA）</string>
+    <string name="msaa_hint">游戏自带抗锯齿。使用 Turnip 等驱动若出现彩色噪点可关闭此项，下次启动生效。</string>
+    <string name="native_video">原生视频解码</string>
+    <string name="native_video_hint">使用 FFmpeg 解码 Bink 过场视频，速度更快，下次启动生效。</string>
+
+    <!-- 关于 -->
+    <string name="about_text">Xbox 360《阿修罗之怒》Android 原生静态反编译移植版。\n\n游戏内按返回键可随时打开菜单（控制、设置、退出）。</string>
+    <string name="about_repository">项目仓库</string>
+    <string name="about_version_label">版本</string>
+    <string name="about_built">构建日期</string>
+    <string name="about_shader_format">着色器格式</string>
+    <string name="about_device">当前设备</string>
+    <string name="about_copy">复制</string>
+    <string name="about_copy_hint">复制以上设备与版本信息用于反馈问题。</string>
+    <string name="about_copied">已复制。</string>
+    <string name="about_notice">声明</string>
+    <string name="about_notice_text">非官方粉丝移植项目，与 Capcom 或 CyberConnect2 无关。</string>
+    <string name="about_credits">基于 ReXGlue SDK 及开源组件构建，详见 README。</string>
+    <string name="info_device">设备</string>
+    <string name="info_processor">处理器</string>
+    <string name="info_memory">内存</string>
+    <string name="info_gpu">图形处理器</string>
+    <string name="info_screen">屏幕</string>
+
+    <!-- 游戏内菜单 -->
+    <string name="in_game_resume">继续游戏</string>
+    <string name="in_game_restart">重启游戏</string>
+    <string name="in_game_quit">退出游戏</string>
+    <string name="restart_title">重启游戏？</string>
+    <string name="quit_title">退出游戏？</string>
+    <string name="progress_lost">上次存档之后的进度将会丢失。</string>
+    <string name="restart">重启</string>
+    <string name="quit">退出</string>
+    <string name="later">稍后</string>
+    <string name="restart_needed">画质、特效、GPU 驱动、语言或游戏目录改动需重启生效，是否立即重启？</string>
+    <string name="shaders_in_game">游戏运行中无法操作，请先退出游戏。</string>
+
+    <!-- 存储权限 -->
+    <string name="access_title">授予文件访问权限</string>
+    <string name="access_text">游戏需要直接读取存储目录中的文件，请在系统设置中允许“所有文件访问权限”。</string>
+    <string name="folder_unsupported">不支持此位置，请选择机身存储或 SD 卡中的文件夹。</string>
+    <string name="files_not_writable">无法写入所选目录。</string>
+    <string name="files_found_game">已找到游戏目录：%1$s</string>
+    <string name="files_scan_nothing">未在此目录及附近找到游戏、存档或 DLC（%1$s）。</string>
+    <string name="files_scanning">正在扫描游戏、存档与 DLC…</string>
+    <string name="files_scan">扫描附近目录</string>
+    <string name="files_scan_nothing_inside">此目录中未找到游戏、存档或 DLC（%1$s）。</string>
+    <string name="files_old_title">导入旧目录文件？</string>
+    <string name="files_old_text">在旧数据目录（%1$s）中发现：\n\n%2$s\n\n是否复制到当前目录（%3$s）？</string>
+    <string name="files_old_saves">• 存档：%1$d 个</string>
+    <string name="files_old_dlc">• 已安装 DLC：%1$s</string>
+    <string name="files_old_shaders">• 着色器缓存</string>
+    <string name="files_old_caches">• 其他缓存</string>
+    <string name="files_old_copy">复制</string>
+    <string name="files_old_skip">跳过</string>
+    <string name="files_old_copying">正在复制旧文件…</string>
+    <string name="files_old_title_done">旧文件</string>
+    <string name="files_old_done">复制完成。</string>
+    <string name="files_old_failed">部分文件复制失败：%1$s</string>
+    <string name="files_old_later">请等待当前任务完成后再扫描。</string>
+
+    <!-- 成就与进度 -->
+    <string name="page_achievements">成就</string>
+    <string name="filter_all">全部</string>
+    <string name="filter_unlocked">已解锁</string>
+    <string name="filter_locked">未解锁</string>
+    <string name="view_list">列表</string>
+    <string name="view_grid">网格</string>
+    <string name="reset">重置</string>
+    <string name="achievements_reset">重置成就…</string>
+    <string name="achievements_reset_title">重置成就？</string>
+    <string name="achievements_reset_text">此处成就状态将重新锁定，不影响游戏本体存档。</string>
+    <string name="achievements_reset_hint">重新锁定成就列表，不影响游戏存档进度。</string>
+    <string name="achievements_reset_in_game">请先退出游戏再重置成就。</string>
+    <string name="achievements_reset_done">成就已重置。</string>
+    <string name="achievements_reset_failed">重置失败：%1$s</string>
+    <string name="achievements_no_game">请先选择游戏目录以查看成就。</string>
+    <string name="achievements_missing">启动一次游戏后即可读取成就列表。</string>
+    <string name="achievements_language">语言已变更，下次启动游戏后更新列表。</string>
+    <string name="episodes">章节</string>
+    <string name="episodes_cleared">已通关 %1$d / %2$d 话</string>
+    <string name="difficulty">难度</string>
+    <string name="easy">简单</string>
+    <string name="normal">普通</string>
+    <string name="hard">困难</string>
+    <string name="battle_points">战斗点数</string>
+    <string name="battle_points_value">%1$d 战斗点数</string>
+    <string name="enemies_defeated">击败敌人</string>
+    <string name="episodes_no_game">请先选择游戏目录以查看章节。</string>
+    <string name="part">第 %1$s 部</string>
+    <string name="episode">第 %1$s 话</string>
+    <string name="true_episode">真</string>
+    <string name="extra">番外</string>
+    <string name="press_back_again">再按一次返回键退出</string>
+
+    <!-- 帧追踪 -->
+    <string name="open_folder">打开目录</string>
+    <string name="delete_all">全部删除</string>
+    <string name="trace">帧追踪</string>
+    <string name="trace_on_resume">返回游戏后将抓取下一帧。</string>
+    <string name="traces_none">暂无帧追踪记录。</string>
+    <string name="trace_picture">同时保存画面截图</string>
+    <string name="trace_picture_hint">在追踪文件旁保存 .png 截图。</string>
+    <string name="trace_frame">第 %1$s 帧</string>
+    <string name="picture">图片</string>
+    <string name="trace_read">查看追踪</string>
+    <string name="delete_logs_title">删除全部日志？</string>
+    <string name="delete_traces_title">删除全部帧追踪？</string>
+    <string name="delete_trace_title">删除此帧追踪？</string>
+    <string name="nothing_to_delete">没有可删除的文件。</string>
+    <string name="delete_failed">%1$d 个文件删除失败。</string>
+    <string name="folder_path_copied">路径已复制：%1$s</string>
+    <plurals name="summary_traces">
+        <item quantity="other">%1$d 份追踪</item>
+    </plurals>
+    <plurals name="delete_files">
+        <item quantity="other">将删除 %1$d 个文件，此操作无法撤销。</item>
+    </plurals>
+
+    <!-- 按键提示与画质 -->
+    <string name="ps_cross">叉键</string>
+    <string name="ps_circle">圆圈</string>
+    <string name="ps_square">方块</string>
+    <string name="ps_triangle">三角</string>
+    <string name="button_prompts">按键图标样式</string>
+    <string name="button_prompts_hint">切换菜单、HUD、QTE 与触控按键的图标样式。</string>
+    <string name="turbo">连发（Turbo）</string>
+    <string name="turbo_hint">勾选的按键按住即可自动连发。</string>
+    <string name="section_graphics">画质</string>
+    <string name="quality_off">关</string>
+    <string name="quality_low">低</string>
+    <string name="quality_medium">中</string>
+    <string name="quality_high">高</string>
+    <string name="quality_ultra">极高</string>
+    <string name="graphics_preset">画质预设</string>
+    <string name="quality_very_low">极低</string>
+    <string name="quality_custom">自定义</string>
+    <string name="graphics_preset_hint">一键设置下方各项画质等级与特效。</string>
+    <string name="quality_textures">贴图细节</string>
+    <string name="quality_textures_hint">调低可减少显存占用，高为原版画质。</string>
+    <string name="quality_filtering">贴图过滤</string>
+    <string name="quality_filtering_hint">各向异性过滤（2x / 4x / 16x），高为原版。</string>
+    <string name="quality_models">模型与粒子细节</string>
+    <string name="quality_models_hint">调低可减少模型面数与粒子数量，高为原版。</string>
+    <string name="quality_draw_distance">视距</string>
+    <string name="quality_draw_distance_hint">物体可见距离，高为原版，极高为两倍。</string>
+    <string name="quality_shadows">阴影质量</string>
+    <string name="quality_shadows_hint">动态阴影分辨率与柔化，高为原版。</string>
+    <string name="graphics_default">游戏默认</string>
+    <plurals name="graphics_changed">
+        <item quantity="other">已修改 %d 项</item>
+    </plurals>
+    <string name="effects">画面特效</string>
+    <string name="effects_hint">关闭部分特效可减轻 GPU 负担，下次启动生效。</string>
+    <string name="fx_bloom">泛光（Bloom）</string>
+    <string name="fx_depth_of_field">景深（背景虚化）</string>
+    <string name="fx_motion_blur">动态模糊</string>
+    <string name="fx_radial_blur">径向模糊</string>
+    <string name="fx_ambient_occlusion">环境光遮蔽（AO）</string>
+    <string name="fx_light_shafts">体积光</string>
+    <string name="fx_lens_flares">镜头光晕</string>
+    <string name="fx_distortion">热浪与扭曲</string>
+
+    <!-- 成就弹窗位置 -->
+    <string name="toast_position">位置</string>
+    <string name="toast_size">大小</string>
+    <string name="toast_seconds">显示时长</string>
+    <string name="toast_example">预览弹窗</string>
+    <string name="toast_example_hint">返回游戏后立即演示一次成就弹窗。</string>
+    <string name="percent_value">%1$d%%</string>
+    <string name="seconds_value">%1$s 秒</string>
+    <string name="toast_pos_0">左上</string>
+    <string name="toast_pos_1">顶部</string>
+    <string name="toast_pos_2">右上</string>
+    <string name="toast_pos_3">左侧</string>
+    <string name="toast_pos_4">右侧</string>
+    <string name="toast_pos_5">左下</string>
+    <string name="toast_pos_6">底部</string>
+    <string name="toast_pos_7">右下</string>
+
+    <!-- GPU 驱动 -->
+    <string name="gpu_driver">GPU 驱动</string>
+    <string name="gpu_driver_system">系统默认驱动</string>
+    <string name="gpu_driver_choose">选择…</string>
+    <string name="gpu_driver_install">从 .zip 安装…</string>
+    <string name="gpu_driver_use">启用</string>
+    <string name="gpu_driver_delete">删除</string>
+    <string name="gpu_driver_delete_title">删除此驱动？</string>
+    <string name="gpu_driver_installed">已安装 %1$s，下次启动游戏生效。</string>
+    <string name="gpu_driver_install_failed">安装驱动失败：%1$s</string>
+    <string name="gpu_driver_hint">适用于骁龙 Adreno 设备，可加载 Mesa Turnip 等自定义 Vulkan 驱动，下次启动生效。</string>
+    <string name="no_compression">禁用图像压缩（实验性）</string>
+    <string name="no_compression_hint">若自定义驱动出现色块异常可开启此项，下次启动生效。</string>
+
+    <!-- 触控与手柄映射 -->
+    <string name="section_touch">触控按键</string>
+    <string name="touch_show">显示触控按键</string>
+    <string name="touch_auto">未连接手柄时显示</string>
+    <string name="touch_on">始终显示</string>
+    <string name="touch_off">关闭</string>
+    <string name="touch_status_pad">已连接手柄。</string>
+    <string name="touch_status_none">未连接手柄。</string>
+    <string name="touch_opacity">透明度</string>
+    <string name="touch_zone">触控区域</string>
+    <string name="touch_zone_x">区域左右</string>
+    <string name="touch_zone_y">区域上下</string>
+    <string name="touch_layout_move">移动此面板</string>
+    <string name="touch_hide_with_pad">连接手柄时自动隐藏</string>
+    <string name="section_setup">手柄校准</string>
+    <string name="setup_none">未配置：使用 SDL 默认映射</string>
+    <plurals name="setup_some">
+        <item quantity="other">已配置 %d 个手柄</item>
+    </plurals>
+    <string name="setup_text">若手柄键位识别有误，可点击对应按键重新录制，或点击开始向导。</string>
+    <string name="setup_start">开始向导</string>
+    <string name="setup_forget">清除配置</string>
+    <string name="setup_skip">跳过</string>
+    <string name="setup_stop">停止</string>
+    <string name="setup_forgotten">已清除，下次启动恢复 SDL 默认映射。</string>
+    <string name="setup_no_pad">未检测到手柄，连接后再配置。</string>
+    <string name="setup_uses_yours">%1$s：使用自定义配置。</string>
+    <string name="setup_uses_default">%1$s：使用 SDL 默认映射。</string>
+    <string name="setup_listening">%1$s（%2$d 秒）</string>
+    <string name="setup_let_go">请先松开所有按键。</string>
+    <string name="setup_timeout">10 秒内未检测到输入，已停止。</string>
+    <string name="setup_done">全部按键配置完成。</string>
+    <string name="setup_not_set">未设置</string>
+    <string name="setup_input_button">按键 %1$s</string>
+    <string name="setup_input_axis">摇杆轴 %1$s</string>
+    <string name="remap">按键改键</string>
+    <string name="remap_hint">点击某一行后按下要替换的手柄按键，长按恢复默认。</string>
+    <string name="remap_reset">重置改键</string>
+    <string name="remap_listening">%1$s：请按下要映射的按键（%2$d 秒）</string>
+    <string name="section_touch_layout">触控布局</string>
+    <string name="touch_layout_text">全屏拖动调整每个触控按键的位置、大小与透明度。</string>
+    <string name="touch_layout_edit">编辑布局</string>
+    <string name="touch_layout_reset">重置</string>
+    <string name="touch_skin">皮肤</string>
+    <string name="touch_skin_auto">Kenney（跟随按键样式）</string>
+    <string name="touch_skin_kenney">Kenney %1$s</string>
+    <string name="touch_skin_import">导入皮肤…</string>
+    <string name="touch_skin_delete">移除</string>
+    <string name="touch_skin_delete_title">移除皮肤？</string>
+    <string name="touch_skin_delete_text">将删除 %1$s 并恢复默认皮肤。</string>
+    <string name="touch_skin_added">已添加 %1$s（%2$d / %3$d 个按键）</string>
+    <string name="touch_skin_too_big">皮肤文件过大（最大 64 MB）。</string>
+    <string name="touch_skin_unreadable">无法读取此文件。</string>
+    <string name="touch_skin_not_zip">皮肤必须是 .zip 压缩包。</string>
+    <string name="touch_skin_empty">压缩包内未找到按键贴图。</string>
+    <string name="touch_skin_hint">支持导入包含 a.png、b.png 等按键贴图的 .zip 皮肤包。</string>
+    <string name="touch_layout_done">完成</string>
+    <string name="touch_layout_pick">点击选中按键，拖动移动位置。</string>
+    <string name="touch_layout_size">%1$s：%2$d%%</string>
+    <string name="touch_layout_default">默认布局</string>
+    <string name="touch_left_stick">左摇杆</string>
+    <string name="touch_right_stick">右摇杆</string>
+    <string name="touch_hide">隐藏</string>
+    <string name="touch_hint">屏幕虚拟按键与手柄共用改键和连发设置，返回游戏即时生效。</string>
+    <plurals name="touch_layout_changed">
+        <item quantity="other">已调整 %d 个按键</item>
+    </plurals>
+    <string-array name="setup_labels">
+        <item>A</item>
+        <item>B</item>
+        <item>X</item>
+        <item>Y</item>
+        <item>左肩键</item>
+        <item>右肩键</item>
+        <item>左扳机</item>
+        <item>右扳机</item>
+        <item>Back</item>
+        <item>Start</item>
+        <item>左摇杆按下</item>
+        <item>右摇杆按下</item>
+        <item>十字键 上</item>
+        <item>十字键 下</item>
+        <item>十字键 左</item>
+        <item>十字键 右</item>
+        <item>左摇杆 上</item>
+        <item>左摇杆 下</item>
+        <item>左摇杆 左</item>
+        <item>左摇杆 右</item>
+        <item>右摇杆 上</item>
+        <item>右摇杆 下</item>
+        <item>右摇杆 左</item>
+        <item>右摇杆 右</item>
+        <item>Guide</item>
+    </string-array>
+    <string-array name="setup_prompts_ps">
+        <item>按下 叉键（下方动作键）</item>
+        <item>按下 圆圈（右侧动作键）</item>
+        <item>按下 方块（左侧动作键）</item>
+        <item>按下 三角（上方动作键）</item>
+    </string-array>
+    <string-array name="setup_prompts">
+        <item>按下 A（下方动作键）</item>
+        <item>按下 B（右侧动作键）</item>
+        <item>按下 X（左侧动作键）</item>
+        <item>按下 Y（上方动作键）</item>
+        <item>按下左肩键（LB / L1）</item>
+        <item>按下右肩键（RB / R1）</item>
+        <item>按下左扳机（LT / L2）</item>
+        <item>按下右扳机（RT / R2）</item>
+        <item>按下 Back（Select / View）</item>
+        <item>按下 Start（Menu / Options）</item>
+        <item>按下左摇杆（L3）</item>
+        <item>按下右摇杆（R3）</item>
+        <item>按下十字键 上</item>
+        <item>按下十字键 下</item>
+        <item>按下十字键 左</item>
+        <item>按下十字键 右</item>
+        <item>向上推左摇杆</item>
+        <item>向下推左摇杆</item>
+        <item>向左推左摇杆</item>
+        <item>向右推左摇杆</item>
+        <item>向上推右摇杆</item>
+        <item>向下推右摇杆</item>
+        <item>向左推右摇杆</item>
+        <item>向右推右摇杆</item>
+        <item>按下 Guide（Xbox / PS / Home 键）</item>
+    </string-array>
+
+    <!-- 反馈问题 -->
+    <string name="page_report">问题反馈</string>
+    <string name="section_report">生成报告</string>
+    <string name="summary_report">打包日志、设置与帧追踪用于排查问题</string>
+    <string name="report_system">设备信息</string>
+    <string name="report_system_hint">版本、系统、显卡</string>
+    <string name="report_settings">设置</string>
+    <string name="report_save">当前存档</string>
+    <string name="report_save_hint">排查进度或读档问题时勾选</string>
+    <string name="report_last">最近一次</string>
+    <string name="report_all">全部</string>
+    <string name="report_none">无</string>
+    <string name="report_custom">自定义</string>
+    <string name="report_logs_last">最近一次游戏日志</string>
+    <string name="report_traces_last">最新帧追踪（用于画面异常）</string>
+    <string name="report_picked">已选 %1$d 项（点击自定义修改）</string>
+    <string name="report_none_yet">暂无。</string>
+    <string name="report_detailed_hint">开启后复现问题再生成报告，用完建议关闭。</string>
+    <string name="report_make">生成报告</string>
+    <string name="report_writing">正在打包报告…</string>
+    <string name="report_done">%1$s（%2$s）</string>
+    <string name="report_failed">生成报告失败：%1$s</string>
+
+    <!-- DLC -->
+    <string name="section_dlc">DLC</string>
+    <string name="dlc_hint">管理 Xbox 360 扩展章节包，启动游戏时自动加载。</string>
+    <string name="dlc_add">添加 DLC 包或 .zip…</string>
+    <string name="dlc_shaders_auto">添加 DLC 后自动补充着色器</string>
+    <string name="dlc_shaders_auto_hint">解包新 DLC 后自动将其着色器编入缓存。</string>
+    <string name="dlc_summary">已安装 %1$d / %2$d</string>
+    <string name="dlc_about_115">第 11 话与第 12 话之间的番外动画。</string>
+    <string name="dlc_about_155">第 15 话与第 16 话之间的番外动画。</string>
+    <string name="dlc_about_part4">第 19～22 话：真结局篇。</string>
+    <string name="dlc_about_lost1">街霸联动：阿修罗 vs 隆。</string>
+    <string name="dlc_about_lost2">街霸联动：阿修罗 vs 豪鬼。</string>
+    <string name="dlc_not_added">未安装</string>
+    <string name="dlc_not_extracted">未解包</string>
+    <string name="dlc_empty">空文件夹</string>
+    <string name="dlc_installed">已安装：随游戏自动加载（%1$s）</string>
+    <string name="dlc_remove">移除</string>
+    <string name="dlc_remove_confirm">再点一次确认移除</string>
+    <string name="dlc_removed">已移除。</string>
+    <string name="dlc_remove_failed">移除失败。</string>
+    <string name="dlc_reading">正在读取…</string>
+    <string name="dlc_unzipping">正在解压 %1$s…</string>
+    <string name="dlc_progress">%1$d%% · %2$s</string>
+    <string name="dlc_stopped">已停止</string>
+    <string name="dlc_channel">安装 DLC</string>
+    <string name="dlc_title">下载内容（DLC）</string>
+    <string name="dlc_not_package">不是有效的 Xbox 360 扩展包</string>
+    <string name="dlc_title_update">这是升级补丁（TU），非扩展内容，无需安装</string>
+    <string name="dlc_other_game">属于其他游戏（%1$s）</string>
+    <string name="dlc_not_add_on">非 DLC 类型（%1$s）</string>
+    <string name="dlc_bad_name">文件名无效，请保留原 42 位包名</string>
+    <string name="dlc_already_title">已安装</string>
+    <string name="dlc_already_text">%1$s 已安装，重新解包将覆盖现有文件。</string>
+    <string name="dlc_extract_again">重新解包</string>
+    <string name="dlc_zip_empty">压缩包内未找到 DLC 文件</string>
+    <string name="dlc_no_space">存储空间不足：需要 %1$s，剩余 %2$s</string>
+    <string name="dlc_shaders_missing">检测到新安装的 DLC 尚未补充着色器，请补充以免黑屏。</string>
+    <string name="dlc_shaders_add">补充 DLC 着色器</string>
+    <plurals name="dlc_added">
+        <item quantity="other">已添加 %d 个。</item>
+    </plurals>
+
+    <!-- 备份与高级 -->
+    <string name="section_backup">备份</string>
+    <string name="summary_backup">设置、存档、缓存、游戏与 DLC</string>
+    <string name="backup_export">导出备份</string>
+    <string name="backup_import">导入备份</string>
+    <string name="backup_hint">将设置、存档、缓存、游戏与 DLC 打包导出为 .zip。</string>
+    <string name="backup_import_put_back">导入的设置导致启动异常，已恢复原设置。</string>
+    <string name="backup_imported">设置已导入</string>
+    <string name="backup_part_settings">启动器设置</string>
+    <string name="backup_part_saves">存档</string>
+    <string name="backup_part_cache">缓存</string>
+    <string name="backup_part_game">游戏本体</string>
+    <string name="backup_part_dlc">DLC</string>
+    <string name="backup_empty">空</string>
+    <string name="backup_not_in_backup">备份中未包含</string>
+    <string name="backup_measuring">计算中…</string>
+    <string name="backup_size">备份大小：%s</string>
+    <string name="backup_to_restore">将恢复：%s</string>
+    <string name="backup_restore_from">从 %s 恢复</string>
+    <string name="backup_game_to">游戏文件将恢复至 %s</string>
+    <string name="backup_replaces">已有文件将被覆盖。</string>
+    <string name="backup_restore">恢复</string>
+    <string name="backup_not_backup">不是有效的备份文件</string>
+    <string name="backup_progress">%1$d%% · %2$s</string>
+    <string name="backup_written">备份已导出</string>
+    <string name="backup_restored">备份已恢复</string>
+    <string name="backup_stopped">已停止</string>
+    <string name="backup_failed_because">备份失败：%s</string>
+    <plurals name="backup_files">
+        <item quantity="other">%1$s，共 %2$d 个文件</item>
+    </plurals>
+    <string name="section_advanced">高级</string>
+    <string name="summary_advanced_none">无环境变量</string>
+    <string name="env_title">环境变量</string>
+    <string name="env_hint">用于调试和驱动微调，下次启动生效。</string>
+    <string name="env_name">名称</string>
+    <string name="env_value">值</string>
+    <string name="env_remove">移除</string>
+    <string name="env_add">添加变量</string>
+    <string name="env_text_title">文本模式</string>
+    <string name="env_text_hint">每行粘贴一个 NAME=value 或复制列表。</string>
+    <string name="env_text_placeholder">每行一个 NAME=value</string>
+    <string name="env_paste">粘贴</string>
+    <string name="env_apply_text">添加到列表</string>
+    <string name="env_copy">复制列表</string>
+    <string name="env_clear">全部清除</string>
+    <string name="env_none_found">未找到有效的 NAME=value 行</string>
+    <string name="env_copied">已复制</string>
+    <string name="env_invalid">仅允许字母、数字与下划线，且不能以数字开头</string>
+    <plurals name="summary_advanced">
+        <item quantity="other">%d 个变量</item>
+    </plurals>
+    <plurals name="env_added">
+        <item quantity="other">已添加 %d 个</item>
+    </plurals>
+    <string name="backup_not_settings">不是有效的设置文件</string>
+    <string name="backup_failed">写入文件失败</string>
+
+    <!-- 菜单按键、调试、宽屏与超分 -->
+    <string name="menu_button">菜单组合键</string>
+    <string name="menu_button_hint">在游戏内呼出设置菜单。</string>
+    <string name="trace_button">帧追踪组合键</string>
+    <string name="trace_button_hint">在游戏内抓取下一帧渲染追踪。</string>
+    <string name="menu_row">菜单（游戏内）</string>
+    <string name="menu_off">关闭</string>
+    <string name="menu_guide">Guide</string>
+    <string name="menu_back">返回键行为</string>
+    <string name="menu_back_once">单次打开菜单</string>
+    <string name="menu_back_twice">连按两次打开</string>
+    <string name="menu_back_hint">防误触：连按两次时首次按返回键仅作提示。</string>
+    <string name="menu_back_again">再按一次返回键打开菜单</string>
+    <string name="setup_prompt_ps_button">按下 PS 键</string>
+    <string name="listen_step">第 %1$d / %2$d 步</string>
+    <string name="listen_waiting">等待手柄输入…（剩余 %1$d 秒）</string>
+    <string name="listen_waiting_short">等待手柄输入…</string>
+    <string name="listen_set">设置 %1$s</string>
+    <string name="listen_names">Xbox：%1$s    PlayStation：%2$s</string>
+    <string name="listen_xbox_button">Xbox 键</string>
+    <string name="listen_ps_button">PS 键</string>
+    <string name="remap_dialog_prompt">请按下要作为 %1$s 的手柄按键</string>
+    <string name="remap_dialog_menu">请同时按下要打开菜单的按键组合后松开</string>
+    <string name="debug_run">调试运行</string>
+    <string name="debug">调试</string>
+    <string name="debug_run_time">%1$d 分 %2$02d 秒</string>
+    <string name="debug_run_failed">游戏运行 %1$s 后异常退出（请查看日志）。</string>
+    <string name="debug_run_ok">游戏运行了 %1$s 后正常退出。</string>
+    <string name="debug_run_logs">日志：%1$d（%2$s）</string>
+    <string name="debug_run_traces">帧追踪：%1$d（%2$s）</string>
+    <string name="debug_run_summary">摘要</string>
+    <string name="debug_run_finished">调试运行已结束</string>
+    <string name="debug_run_make">创建报告</string>
+    <string name="debug_run_pick">点击图片可选择是否包含在报告中。</string>
+    <string name="debug_run_picked">报告已选 %1$d / %2$d 份追踪</string>
+    <string name="touch_trace">帧追踪</string>
+    <string name="trace_taken">已预约抓取下一帧（问题反馈 › 帧追踪）</string>
+    <string name="shaders_add_missing">补充缺失的着色器</string>
+    <plurals name="shaders_seen_missing">
+        <item quantity="other">游玩过程中遇到 %d 个未缓存的着色器，建议补充以免黑屏。</item>
+    </plurals>
+    <string name="zoom_out">缩小</string>
+    <string name="zoom_in">放大</string>
+    <string name="zoom_reset">界面缩放：点击恢复 100%</string>
+    <string name="section_extras">附加</string>
+    <string name="summary_controller">菜单键：%1$s</string>
+    <string name="summary_extras">%1$s · 连发：%2$s</string>
+    <string name="turbo_off">关</string>
+    <string name="aspect_widescreen_short">真宽屏</string>
+    <string name="aspect_widescreen">真宽屏：按屏幕比例原生扩展画面</string>
+    <string name="widescreen_hint">按实际屏幕比例扩展 3D 视野且 HUD 不变形，预渲染视频保持 16:9。</string>
+    <string name="hud_area">HUD 区域</string>
+    <string name="hud_area_window">整个屏幕</string>
+    <string name="hud_area_hint">控制血条与提示贴近屏幕边缘的范围。</string>
+    <string name="movie_sides">视频黑边填充</string>
+    <string name="movie_sides_black">纯黑（完整画面）</string>
+    <string name="movie_sides_fill">放大铺满（裁切上下）</string>
+    <string name="movie_sides_fill_tall">放大铺满（裁切左右）</string>
+    <string name="movie_sides_blur">背景模糊填充</string>
+    <string name="movie_sides_hint">预渲染 16:9 视频两侧的填充方式。</string>
+    <string name="fov">视野（FOV）</string>
+    <string name="fov_hint" formatted="false">镜头视野范围，100% 为原版。</string>
+    <string name="camera_shake">镜头震动</string>
+    <string name="camera_shake_hint" formatted="false">受击与爆炸时的镜头震动强度，100% 为原版。</string>
+    <string name="upscaler">超分辨率缩放</string>
+    <string name="upscaler_bilinear">关（默认双线性）</string>
+    <string name="upscaler_nearest">临近采样</string>
+    <string name="upscaler_sharp_bilinear">锐利双线性</string>
+    <string name="upscaler_bicubic">双三次</string>
+    <string name="upscaler_hint">低渲染倍率下的画面放大算法，移动端推荐 Snapdragon GSR 或 FSR 1。</string>
+    <string name="sharpening">锐化</string>
+    <string name="sharpening_hint">超分后的 AMD FSR 1 锐化（RCAS）。</string>
+    <string name="sharpening_hint_nis">NVIDIA NIS 锐化强度（默认 50%）。</string>
+    <string name="sharpening_off">关</string>
+    <string name="fxaa">FXAA</string>
+    <string name="fxaa_hint">低开销后处理抗锯齿，适合关闭 MSAA 或低分辨率时开启。</string>
+    <string name="upscaler_nothing">当前已是全分辨率，降低渲染分辨率后可启用超分。</string>
+    <string name="pad_test_open">测试手柄</string>
+    <string name="pad_test_open_hint">实时查看按键与摇杆输入，调节死区与震动。</string>
+    <string name="pad_test_title">手柄测试</string>
+</resources>

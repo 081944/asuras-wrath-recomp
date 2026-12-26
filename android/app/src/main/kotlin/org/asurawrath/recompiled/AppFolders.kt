@@ -177,5 +177,7 @@ class AppFolders(private val context: Context) {
         const val LANGUAGE_RU = 12
         /** launcher.cfg language= for the project's own PT-BR translation (tools/make_ptbr_hand_pack.py). */
         const val LANGUAGE_PT_BR_HAND = 13
+        /** launcher.cfg language= for Simplified Chinese (V3.0 translation pack, over INT). */
+        const val LANGUAGE_ZH_CN = 14
     }
 }
