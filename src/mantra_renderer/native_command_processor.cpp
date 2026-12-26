@@ -518,7 +518,68 @@ std::chrono::steady_clock::time_point g_window_threads_time{};
 
 // --- GPU profiling -----------------------------------------------------------
 
+void NativeCommandProcessor::InitializeGpuFrameTimer() {
+  GpuFrameTimer& t = gpu_frame_timer_;
+  const auto& ifn = vulkan_device_->vulkan_instance()->functions();
+  const VkPhysicalDevice physical_device = vulkan_device_->physical_device();
+  VkPhysicalDeviceProperties properties;
+  ifn.vkGetPhysicalDeviceProperties(physical_device, &properties);
+  uint32_t family_count = 0;
+  ifn.vkGetPhysicalDeviceQueueFamilyProperties(physical_device, &family_count, nullptr);
+  std::vector<VkQueueFamilyProperties> families(family_count);
+  ifn.vkGetPhysicalDeviceQueueFamilyProperties(physical_device, &family_count, families.data());
+  const uint32_t family = vulkan_device_->queue_family_graphics_compute();
+  const uint32_t valid_bits = family < family_count ? families[family].timestampValidBits : 0;
+  const VkDevice device = vulkan_device_->device();
+  t.write_timestamp = reinterpret_cast<PFN_vkCmdWriteTimestamp>(
+      ifn.vkGetDeviceProcAddr(device, "vkCmdWriteTimestamp"));
+  t.get_results = reinterpret_cast<PFN_vkGetQueryPoolResults>(
+      ifn.vkGetDeviceProcAddr(device, "vkGetQueryPoolResults"));
+  if (!valid_bits || !t.write_timestamp || !t.get_results || properties.limits.timestampPeriod <= 0.0f) {
+    g_gpu_timestamps_active.store(false, std::memory_order_relaxed);
+    return;
+  }
+  t.valid_mask = valid_bits >= 64 ? ~uint64_t(0) : (uint64_t(1) << valid_bits) - 1;
+  t.ns_per_tick = properties.limits.timestampPeriod;
+  const auto& dfn = vulkan_device_->functions();
+  VkQueryPoolCreateInfo info = {VK_STRUCTURE_TYPE_QUERY_POOL_CREATE_INFO};
+  info.queryType = VK_QUERY_TYPE_TIMESTAMP;
+  info.queryCount = 2;
+  for (uint32_t i = 0; i < kFrameSlots; ++i) {
+    if (dfn.vkCreateQueryPool(device, &info, nullptr, &t.pools[i]) != VK_SUCCESS) {
+      for (VkQueryPool& pool : t.pools) {
+        if (pool) dfn.vkDestroyQueryPool(device, pool, nullptr);
+        pool = VK_NULL_HANDLE;
+      }
+      g_gpu_timestamps_active.store(false, std::memory_order_relaxed);
+      return;
+    }
+    t.has_timestamps[i] = false;
+  }
+  t.active = true;
+  g_gpu_timestamps_active.store(true, std::memory_order_relaxed);
+}
+
+void NativeCommandProcessor::CollectGpuFrameTimer(uint32_t slot_index) {
+  GpuFrameTimer& t = gpu_frame_timer_;
+  if (!t.active || !t.has_timestamps[slot_index]) return;
+  t.has_timestamps[slot_index] = false;
+  uint64_t ticks[2] = {};
+  const VkResult res = t.get_results(
+      vulkan_device_->device(), t.pools[slot_index], 0, 2,
+      sizeof(ticks), ticks, sizeof(uint64_t), VK_QUERY_RESULT_64_BIT);
+  if (res == VK_SUCCESS) {
+    const uint64_t delta_ticks = (ticks[1] - ticks[0]) & t.valid_mask;
+    const uint64_t ns = uint64_t(double(delta_ticks) * t.ns_per_tick);
+    // Sanity cap (ignore bogus > 2s wraparound).
+    if (ns < 2000000000ULL) {
+      g_gpu_frame_ns.fetch_add(ns, std::memory_order_relaxed);
+    }
+  }
+}
+
 void NativeCommandProcessor::InitializeGpuProfiler() {
+  InitializeGpuFrameTimer();
   GpuProfiler& p = gpu_profiler_;
   const char* env = std::getenv("MANTRA_GPU_PROFILE");
   if (!env || !*env || !std::strcmp(env, "0")) {
@@ -736,6 +797,7 @@ void NativeCommandProcessor::AwaitSlot(FrameSlot& slot) {
   }
   dfn.vkResetFences(device, 1, &slot.fence);
   slot.pending = false;
+  CollectGpuFrameTimer(uint32_t(&slot - frame_slots_));
   CollectGpuProfile(uint32_t(&slot - frame_slots_));
   submission_completed_ = std::max(submission_completed_, slot.submission);
   buffer_cache_.SubmissionCompleted(submission_completed_);
@@ -792,6 +854,13 @@ VkCommandBuffer NativeCommandProcessor::BeginCommands() {
     return VK_NULL_HANDLE;
   }
   recording_ = true;
+  if (gpu_frame_timer_.active) {
+    const uint32_t index = uint32_t(submission_current_ % kFrameSlots);
+    dfn.vkCmdResetQueryPool(slot.command_buffer, gpu_frame_timer_.pools[index], 0, 2);
+    gpu_frame_timer_.write_timestamp(slot.command_buffer, VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT,
+                                     gpu_frame_timer_.pools[index], 0);
+    gpu_frame_timer_.has_timestamps[index] = true;
+  }
   if (gpu_profiler_.mode) {
     const uint32_t index = uint32_t(submission_current_ % kFrameSlots);
     gpu_profiler_.marks[index].clear();
@@ -809,6 +878,14 @@ bool NativeCommandProcessor::SubmitCommands() {
     return true;
   }
   EndRendering();
+  if (gpu_frame_timer_.active) {
+    const uint32_t index = uint32_t(submission_current_ % kFrameSlots);
+    if (gpu_frame_timer_.has_timestamps[index]) {
+      gpu_frame_timer_.write_timestamp(CurrentSlot().command_buffer,
+                                       VK_PIPELINE_STAGE_BOTTOM_OF_PIPE_BIT,
+                                       gpu_frame_timer_.pools[index], 1);
+    }
+  }
   GpuMarkHere(GpuMarkKind::kTail);
   recording_ = false;
   FrameSlot& slot = CurrentSlot();
@@ -1178,6 +1255,12 @@ void NativeCommandProcessor::DestroyFrameResources() {
     if (slot.command_pool) dfn.vkDestroyCommandPool(device, slot.command_pool, nullptr);
     slot = FrameSlot{};
   }
+  for (VkQueryPool& pool : gpu_frame_timer_.pools) {
+    if (pool) dfn.vkDestroyQueryPool(device, pool, nullptr);
+    pool = VK_NULL_HANDLE;
+  }
+  gpu_frame_timer_.active = false;
+  g_gpu_timestamps_active.store(false, std::memory_order_relaxed);
   for (VkQueryPool& pool : gpu_profiler_.pools) {
     if (pool) dfn.vkDestroyQueryPool(device, pool, nullptr);
     pool = VK_NULL_HANDLE;
@@ -3032,6 +3115,12 @@ void NativeCommandProcessor::EndFrameTiming() {
     t.draw_ms += ms(t.draw_ns);
     t.copy_ms += ms(t.copy_ns);
     t.swap_ms += ms(t.swap_ns);
+    const uint64_t work_ns = t.draw_ns + t.copy_ns + t.swap_ns;
+    const uint64_t cpu_ns = work_ns > t.fence_ns ? (work_ns - t.fence_ns) : 0;
+    g_cpu_frame_ns.fetch_add(cpu_ns, std::memory_order_relaxed);
+    if (!g_gpu_timestamps_active.load(std::memory_order_relaxed)) {
+      g_gpu_frame_ns.fetch_add(t.fence_ns, std::memory_order_relaxed);
+    }
     for (int p = 0; p < 7; ++p) t.phase_ms[p] += ms(t.phase_ns[p]);
     // A hitch: log what this frame did (traced/captured frames are slow anyway).
     // "other": time outside draws/resolves/swap; "gpu thread busy" is the GPU

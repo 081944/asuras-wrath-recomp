@@ -45,6 +45,11 @@ namespace rex::graphics::native {
 
 // Guest swaps (IssueSwap calls) since start.
 inline std::atomic<uint64_t> g_guest_swaps{0};
+// Accumulated per-frame CPU work time and GPU execution time (nanoseconds),
+// read by the FPS/perf overlay (mantra_frame_timings_accum).
+inline std::atomic<uint64_t> g_cpu_frame_ns{0};
+inline std::atomic<uint64_t> g_gpu_frame_ns{0};
+inline std::atomic<bool> g_gpu_timestamps_active{false};
 // Whether a traced frame also saves the presented picture next to its log
 // (<trace>.png): -1 = not set yet ($MANTRA_TRACE_CAPTURE, default on), else
 // set by the app (Settings > Frame traces) through mantra_set_trace_capture.
@@ -523,6 +528,21 @@ class NativeCommandProcessor : public CommandProcessor,
                    uint32_t extra = 0);
   void CollectGpuProfile(uint32_t slot_index);
   void ReportGpuProfile(double frames);
+
+  // Lightweight always-on GPU frame timer (2 timestamps per submission) for the
+  // on-screen FPS / CPU / GPU HUD.
+  struct GpuFrameTimer {
+    bool active = false;
+    VkQueryPool pools[kFrameSlots] = {};
+    bool has_timestamps[kFrameSlots] = {};
+    double ns_per_tick = 1.0;
+    uint64_t valid_mask = ~uint64_t(0);
+    PFN_vkCmdWriteTimestamp write_timestamp = nullptr;
+    PFN_vkGetQueryPoolResults get_results = nullptr;
+  };
+  GpuFrameTimer gpu_frame_timer_;
+  void InitializeGpuFrameTimer();
+  void CollectGpuFrameTimer(uint32_t slot_index);
 
   struct FrontbufferDesc {
     uint32_t address = 0, width = 0, height = 0, pitch = 0, format = 0;

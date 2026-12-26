@@ -10,6 +10,13 @@ extern "C" REX_GPU_PLUGIN_EXPORT uint64_t mantra_guest_swap_count(void) {
   return rex::graphics::native::g_guest_swaps.load(std::memory_order_relaxed);
 }
 
+// Accumulated CPU work time and GPU execution time (nanoseconds) for the FPS HUD.
+extern "C" REX_GPU_PLUGIN_EXPORT void mantra_frame_timings_accum(uint64_t* cpu_ns,
+                                                                  uint64_t* gpu_ns) {
+  if (cpu_ns) *cpu_ns = rex::graphics::native::g_cpu_frame_ns.load(std::memory_order_relaxed);
+  if (gpu_ns) *gpu_ns = rex::graphics::native::g_gpu_frame_ns.load(std::memory_order_relaxed);
+}
+
 // Settings > Frame traces > Save the picture (0 off, 1 on), live.
 extern "C" REX_GPU_PLUGIN_EXPORT void mantra_set_trace_capture(int enabled) {
   rex::graphics::native::g_trace_capture.store(enabled ? 1 : 0, std::memory_order_relaxed);
