@@ -553,14 +553,22 @@ VkImageView UpscalePass::Get(const Source& source, Host& host) {
   return entry.out_view;
 }
 
-void UpscalePass::ApplyFxaa(TrackedImage& frame, VkImageView view, uint64_t writes,
-                            Host& host) {
+UpscalePass::FrameView UpscalePass::ApplyFxaa(TrackedImage& frame, VkImageView view, uint64_t writes,
+                                              Host& host) {
   if (!FxaaEnabled() || !device_ || !view || !frame.host_width || !frame.host_height ||
       frame.samples != VK_SAMPLE_COUNT_1_BIT || !FormatUsable(frame.format)) {
-    return;
+    return {frame, view, writes};
   }
   if (fxaa_.source == frame.image && fxaa_.writes == writes) {
-    return;  // this frame is smoothed already
+    // A screenshot may have left the cached picture in transfer layout.
+    // The upscaler samples it before the presenter's own transition.
+    if (fxaa_.out.layout != VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL) {
+      VkCommandBuffer cmd = host.BeginTransferCommands();
+      if (!cmd) return {frame, view, writes};
+      TransitionImage(device_, cmd, fxaa_.out, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL,
+                      kSampleStages, VK_ACCESS_SHADER_READ_BIT);
+    }
+    return {fxaa_.out, fxaa_.out_view, writes};
   }
   const uint64_t submission = host.CurrentSubmission();
   if (fxaa_.out.image && (fxaa_.out.format != frame.format ||
@@ -571,34 +579,39 @@ void UpscalePass::ApplyFxaa(TrackedImage& frame, VkImageView view, uint64_t writ
   if (!fxaa_.out.image) {
     if (!CreateTrackedImage(device_, frame.format, VK_IMAGE_ASPECT_COLOR_BIT, frame.host_width,
                             frame.host_height, VK_SAMPLE_COUNT_1_BIT,
-                            VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT | VK_IMAGE_USAGE_SAMPLED_BIT,
+                            VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT | VK_IMAGE_USAGE_SAMPLED_BIT |
+                                VK_IMAGE_USAGE_TRANSFER_SRC_BIT,
                             nullptr, 0, fxaa_.out)) {
       MANTRA_WARN_ONCE("FXAA: couldn't create its {}x{} picture", frame.host_width,
                        frame.host_height);
-      return;
+      return {frame, view, writes};
     }
     fxaa_.out_view =
         CreateImageView(device_, fxaa_.out.image, frame.format, VK_IMAGE_ASPECT_COLOR_BIT);
     if (!fxaa_.out_view) {
       Retire(fxaa_, submission);
-      return;
+      return {frame, view, writes};
     }
   }
-  VkDescriptorPool pool = host.ReserveDescriptorSets(2);
+  VkDescriptorPool pool = host.ReserveDescriptorSets(1);
   VkCommandBuffer cmd = pool ? host.BeginTransferCommands() : VK_NULL_HANDLE;
   if (!cmd) {
-    return;
+    return {frame, view, writes};
   }
   TransitionImage(device_, cmd, frame, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL,
                   VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT, VK_ACCESS_SHADER_READ_BIT);
-  // Smoothed into the spare picture, then copied back (nearest at 1:1).
-  if (Draw(cmd, pool, kFxaa, view, frame.host_width, frame.host_height, fxaa_.out,
-           fxaa_.out_view, Upscaler::kBilinear, 0.0f) &&
-      Draw(cmd, pool, kClassic, fxaa_.out_view, frame.host_width, frame.host_height, frame, view,
-           Upscaler::kNearest, 0.0f)) {
-    fxaa_.source = frame.image;
-    fxaa_.writes = writes;
+  if (!Draw(cmd, pool, kFxaa, view, frame.host_width, frame.host_height, fxaa_.out,
+            fxaa_.out_view, Upscaler::kBilinear, 0.0f)) {
+    return {frame, view, writes};
   }
+  // Allocation uses host pixels. Presentation and readback also need the
+  // original guest dimensions and scale, including independent X/Y scales.
+  fxaa_.out.width = frame.width;
+  fxaa_.out.height = frame.height;
+  fxaa_.out.rscale = frame.rscale;
+  fxaa_.source = frame.image;
+  fxaa_.writes = writes;
+  return {fxaa_.out, fxaa_.out_view, writes};
 }
 
 void UpscalePass::Retire(Entry& entry, uint64_t submission) {

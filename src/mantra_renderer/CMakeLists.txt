@@ -3,6 +3,39 @@
 # thirdparty/rexglue stays unmodified.
 set(MANTRA_SDK_GFX "${REXSDK_DIR}/src/graphics")
 
+# Keep the pinned SDK intact. Android wakes on both ring writes and callbacks,
+# so it only needs a short polling window between adjacent command batches.
+set(mantra_cp "${MANTRA_SDK_GFX}/command_processor.cpp")
+if(ANDROID)
+    set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${mantra_cp}")
+    file(READ "${mantra_cp}" cp_source)
+    foreach(token "loop_count > 500" "pending_fns_.push(std::move(fn));")
+        string(FIND "${cp_source}" "${token}" pos)
+        if(pos EQUAL -1)
+            message(FATAL_ERROR "Review Android command waits after SDK update: missing ${token}")
+        endif()
+    endforeach()
+    string(REPLACE "loop_count > 500" "loop_count >= 32" cp_source "${cp_source}")
+    string(REPLACE "pending_fns_.push(std::move(fn));"
+        "pending_fns_.push(std::move(fn));\n    write_ptr_index_event_->Set();"
+        cp_source "${cp_source}")
+    # Pass contiguous type-0 shader constant writes through the same range
+    # handler as SET_CONSTANT. Preserve the SDK path for repeated registers.
+    set(type0 "uint32_t write_one_reg = (packet >> 15) & 0x1;")
+    string(FIND "${cp_source}" "${type0}" type0_pos)
+    if(type0_pos EQUAL -1)
+        message(FATAL_ERROR "Review type-0 shader constant packets after SDK update")
+    endif()
+    string(REPLACE "${type0}" "${type0}
+  if (!write_one_reg && count > 1 && base_index >= XE_GPU_REG_SHADER_CONSTANT_000_X &&
+      base_index + count <= XE_GPU_REG_SHADER_CONSTANT_511_W + 1) {
+    WriteRegisterRangeFromRing(reader, base_index, count);
+    return true;
+  }" cp_source "${cp_source}")
+    set(mantra_cp "${CMAKE_CURRENT_BINARY_DIR}/android_command_processor.cpp")
+    file(CONFIGURE OUTPUT "${mantra_cp}" CONTENT "${cp_source}" @ONLY)
+endif()
+
 set(MANTRA_BASE_SOURCES
     ${MANTRA_SDK_GFX}/flags.cpp
     ${MANTRA_SDK_GFX}/register_file.cpp
@@ -11,7 +44,7 @@ set(MANTRA_BASE_SOURCES
     ${MANTRA_SDK_GFX}/format/ucode.cpp
     ${MANTRA_SDK_GFX}/sampler_info.cpp
     ${MANTRA_SDK_GFX}/graphics_system.cpp
-    ${MANTRA_SDK_GFX}/command_processor.cpp
+    ${mantra_cp}
     ${MANTRA_SDK_GFX}/util/draw_extent_estimator.cpp
     ${MANTRA_SDK_GFX}/util/draw.cpp
     ${MANTRA_SDK_GFX}/packet_disassembler.cpp

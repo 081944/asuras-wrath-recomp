@@ -28,10 +28,21 @@ void WaitTurn() {
   thread_local uint32_t turns = 0;
   const Clock::time_point now = Clock::now();
   turns = now - last < std::chrono::milliseconds(1) ? turns + 1 : 0;
-  if (turns < 64) {
+#if defined(__ANDROID__)
+  constexpr uint32_t kYieldTurns = 16;
+#else
+  constexpr uint32_t kYieldTurns = 64;
+#endif
+  if (turns < kYieldTurns) {
     std::this_thread::yield();
   } else {
-    std::this_thread::sleep_for(std::chrono::microseconds(100));
+    // Ease into the original sleep duration on mobile for short fences.
+#if defined(__ANDROID__)
+    const int delay_us = turns < kYieldTurns + 8 ? 40 : 100;
+#else
+    constexpr int delay_us = 100;
+#endif
+    std::this_thread::sleep_for(std::chrono::microseconds(delay_us));
   }
   last = Clock::now();
 }

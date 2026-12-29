@@ -108,10 +108,14 @@ class UpscalePass {
     return it != entries_.end() && it->second.out.image ? &it->second.out : nullptr;
   }
 
-  // FXAA (when on): anti-aliases the frame about to be presented, in place
-  // (any render scale; the HUD too). `writes` changes when the frame is
-  // written: a frame presented again isn't smoothed twice.
-  void ApplyFxaa(TrackedImage& frame, VkImageView view, uint64_t writes, Host& host);
+  // Borrowed until the next ApplyFxaa. Present and capture the same image
+  // without copying the filtered pixels back into guest render targets.
+  struct FrameView {
+    TrackedImage& image;
+    VkImageView view;
+    uint64_t write_count;
+  };
+  FrameView ApplyFxaa(TrackedImage& frame, VkImageView view, uint64_t writes, Host& host);
 
   // Once per frame: frees pictures no longer sampled once the GPU is done.
   void Trim(uint64_t completed_submission, uint64_t current_submission);

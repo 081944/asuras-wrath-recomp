@@ -18,6 +18,23 @@
 #include <rex/system/xmemory.h>
 #include <rex/types.h>
 
+#if defined(__ANDROID__)
+// The engine finishes its frame wait with a loop of Sleep(0) calls at
+// 0x8248CEEC. Only here, f30 is the deadline and f11 the last clock sample,
+// both in seconds. Leave a margin for wake-up jitter and the original call
+// (including the runtime termination check). Other Sleep calls are unchanged.
+extern "C" void __imp__sub_82B6A320(PPCContext& ctx, uint8_t* base);
+extern "C" REX_FUNC(sub_82B6A320) {
+  if (ctx.lr == 0x8248CEF0 && ctx.r3.u32 == 0) {
+    const double remaining = ctx.f30.f64 - ctx.f11.f64;
+    if (remaining > 0.0004 && remaining < 0.020) {
+      std::this_thread::sleep_for(std::chrono::duration<double>(remaining - 0.0003));
+    }
+  }
+  __imp__sub_82B6A320(ctx, base);
+}
+#endif
+
 namespace asura::game {
 namespace {
 

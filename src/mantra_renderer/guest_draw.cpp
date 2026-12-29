@@ -21,6 +21,7 @@
 #include <mutex>
 #include <unordered_set>
 #include <vector>
+#include <xxhash.h>
 
 #include <rex/graphics/format/ucode.h>
 #include <rex/math.h>
@@ -232,20 +233,6 @@ bool IsBlendable(VkFormat format) {
 }  // namespace
 
 // --- Vertex inputs ---------------------------------------------------------------
-
-namespace {
-// Adds the scope's wall time to a nanosecond counter (the hitch line's draw
-// phases).
-struct PhaseNs {
-  uint64_t& acc;
-  std::chrono::steady_clock::time_point t0 = std::chrono::steady_clock::now();
-  ~PhaseNs() {
-    acc += uint64_t(std::chrono::duration_cast<std::chrono::nanoseconds>(
-                        std::chrono::steady_clock::now() - t0)
-                        .count());
-  }
-};
-}  // namespace
 
 namespace {
 // The remap that makes a fetch read with `container` (as the translation
@@ -504,19 +491,30 @@ void NativeCommandProcessor::PrepareTextures(const MantraShader* vs, const Mantr
 }
 
 VkDescriptorSet NativeCommandProcessor::GetTextureSet(const TextureBindings& bindings) {
-  if (last_texture_set_ && last_texture_set_submission_ == submission_current_ &&
-      bindings == last_texture_bindings_) {
+  // Descriptor pools are reset between submissions. A hash collision is
+  // just a miss: compare all views, samplers and biases before reusing a set.
+  auto matches = [&](const TextureSetEntry& entry) {
+    return entry.submission == submission_current_ && entry.bindings == bindings;
+  };
+  if (last_texture_set_ && matches(*last_texture_set_)) {
     ++guest_draw_stats_.texture_sets_reused;
-    return last_texture_set_;
+    return last_texture_set_->set;
+  }
+  auto& entry = texture_sets_[XXH3_64bits(&bindings, sizeof(bindings)) % texture_sets_.size()];
+  if (matches(entry)) {
+    ++guest_draw_stats_.texture_sets_reused;
+    last_texture_set_ = &entry;
+    return entry.set;
   }
   VkDescriptorSet set = shader_interface_.AllocateTextureSet(bindings.views, bindings.samplers);
   if (!set) {
     return VK_NULL_HANDLE;
   }
   ++guest_draw_stats_.texture_sets;
-  last_texture_bindings_ = bindings;
-  last_texture_set_ = set;
-  last_texture_set_submission_ = submission_current_;
+  entry.bindings = bindings;
+  entry.set = set;
+  entry.submission = submission_current_;
+  last_texture_set_ = &entry;
   return set;
 }
 
@@ -1775,6 +1773,10 @@ NativeCommandProcessor::DrawResult NativeCommandProcessor::DrawGuest(
     const auto depth = register_file_->Get<reg::RB_DEPTHCONTROL>();
     const bool writes = (*register_file_)[XE_GPU_REG_RB_COLOR_MASK] != 0 ||
                         (depth.z_enable && depth.z_write_enable) || depth.stencil_enable;
+    if (writes && !current_frame_.missing_vs && !current_frame_.missing_ps) {
+      if (vs && !vs->module) current_frame_.missing_vs = vs->ucode_data_hash();
+      if (ps && !ps->module) current_frame_.missing_ps = ps->ucode_data_hash();
+    }
     ++(writes ? constant_stats_.no_translation : constant_stats_.no_translation_silent);
     return DrawResult::kSkipped;
   }
@@ -1937,7 +1939,7 @@ NativeCommandProcessor::DrawResult NativeCommandProcessor::DrawGuest(
   TextureBindings textures;
   const mantra::Scale draw_rscale = DrawScaleUnits(color_mask);
   {
-    PhaseNs phase{frame_timing_.phase_ns[0]};
+    PhaseNs phase{frame_timing_, 0};
     PrepareTextures(vs, ps, draw_rscale, textures);
   }
   VkDescriptorSet texture_set = VK_NULL_HANDLE;
@@ -1990,7 +1992,7 @@ NativeCommandProcessor::DrawResult NativeCommandProcessor::DrawGuest(
     uint32_t attempt_spec = spec_constants;
     DrawResult geometry;
     {
-      PhaseNs phase{frame_timing_.phase_ns[1]};
+      PhaseNs phase{frame_timing_, 1};
       geometry = rect_fallback
                      ? UploadRectListFallback(*vs, index_count, index_buffer_info, key, upload,
                                               attempt_spec)
@@ -2007,7 +2009,7 @@ NativeCommandProcessor::DrawResult NativeCommandProcessor::DrawGuest(
       continue;
     }
     shared.vertex_index_base = upload.vertex_index_base;
-    PhaseNs phase{frame_timing_.phase_ns[2]};
+    PhaseNs phase{frame_timing_, 2};
     if (!PrepareDrawConstants(vs, ps, offsets, shared)) {
       draw_fail_reason_ = "constants";
       return DrawResult::kFailed;
@@ -2161,7 +2163,7 @@ NativeCommandProcessor::DrawResult NativeCommandProcessor::DrawGuest(
   VkRect2D render_area;
   bool have_target;
   {
-    PhaseNs phase{frame_timing_.phase_ns[3]};
+    PhaseNs phase{frame_timing_, 3};
     have_target = BeginDrawRendering(cmd, color_mask, use_depth, key, render_area, need_rows);
   }
   if (!have_target) {
@@ -2203,7 +2205,7 @@ NativeCommandProcessor::DrawResult NativeCommandProcessor::DrawGuest(
   bool pending = false;
   VkPipeline pipeline;
   {
-    PhaseNs phase{frame_timing_.phase_ns[4]};
+    PhaseNs phase{frame_timing_, 4};
     pipeline = draw_pipelines_.Get(key, &pending);
     if (pipeline && draw_pipelines_.size() != known_pipelines) {
       RecordPipeline(*vs, ps, key);
@@ -2211,6 +2213,10 @@ NativeCommandProcessor::DrawResult NativeCommandProcessor::DrawGuest(
   }
   if (pending) {
     // Building in the background; the draw is skipped until it's ready.
+    if (!current_frame_.pending_vs) {
+      current_frame_.pending_vs = vs->ucode_data_hash();
+      current_frame_.pending_ps = ps ? ps->ucode_data_hash() : 0;
+    }
     ++guest_draw_stats_.skipped_pending_pipeline;
     return DrawResult::kSkipped;
   }
@@ -2398,6 +2404,11 @@ NativeCommandProcessor::DrawResult NativeCommandProcessor::DrawGuest(
     dfn.vkCmdDraw(cmd, upload.draw_count, 1, 0, 0);
   }
   rendering_.vertices += upload.draw_count;
+  // Fingerprint the ordered color shader sequence. Changes can be normal
+  // during motion; equal values do not imply equal constants or textures.
+  if (ps && color_mask) {
+    current_frame_.color_passes = current_frame_.color_passes * 31 + ps->ucode_data_hash();
+  }
   ++guest_draw_stats_.drawn;
   return DrawResult::kDrawn;
 }

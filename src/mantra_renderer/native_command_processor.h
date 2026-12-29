@@ -204,6 +204,22 @@ class NativeCommandProcessor : public CommandProcessor,
   // frame's draws are logged.
   bool TracingThisFrame();
   void MaybeTraceOnResolve(uint32_t address, uint32_t width, uint32_t height);
+  // Keep the lead-up to an intermittent fault. No disk I/O until a trace
+  // is already open. Shader IDs use the raw microcode hash (shader_dumps).
+  struct FrameCounters {
+    uint64_t drawn, missing, pending, failed, geometry, resolves, mismatches, placeholders;
+  };
+  struct FrameHistory {
+    int64_t time_ms = 0;
+    FrameCounters counts{};
+    uint64_t missing_vs = 0, missing_ps = 0;
+    uint64_t pending_vs = 0, pending_ps = 0;
+    uint64_t color_passes = 0;
+  };
+  FrameCounters previous_counts_{};
+  FrameHistory current_frame_{};
+  std::array<FrameHistory, 240> frame_history_{};
+  void RecordFrameHistory();
   uint64_t trace_swap_ = 0;
   std::filesystem::path trace_file_;  // the traced frame's lines (mantra::TraceLine)
   int trace_more_ = 0;               // MANTRA_TRACE_FRAMES: frames still to trace in a row
@@ -292,9 +308,14 @@ class NativeCommandProcessor : public CommandProcessor,
   // The descriptor set for `bindings` in the current submission (reused while
   // unchanged); VK_NULL_HANDLE when the slot's pool is exhausted.
   VkDescriptorSet GetTextureSet(const TextureBindings& bindings);
-  TextureBindings last_texture_bindings_ = {};
-  VkDescriptorSet last_texture_set_ = VK_NULL_HANDLE;
-  uint64_t last_texture_set_submission_ = 0;
+  struct TextureSetEntry {
+    TextureBindings bindings{};
+    VkDescriptorSet set = VK_NULL_HANDLE;
+    uint64_t submission = 0;
+  };
+  // Non-adjacent draws often switch back to a material used earlier.
+  std::array<TextureSetEntry, 64> texture_sets_{};
+  TextureSetEntry* last_texture_set_ = nullptr;
   // TextureCache::Host.
   uint8_t* AllocateStaging(uint32_t size, VkBuffer& buffer, VkDeviceSize& offset) override;
   // Uploads too big for the ring (a 4096x4096 BC texture decoded to RGBA8 on
@@ -420,7 +441,7 @@ class NativeCommandProcessor : public CommandProcessor,
 
   // --- Swap -----------------------------------------------------------------
   // GPU present: draws a resolved surface into the presenter's guest output.
-  bool PresentResolvedSurface(mantra::ResolvedSurface& surface, uint32_t width, uint32_t height,
+  bool PresentResolvedSurface(mantra::UpscalePass::FrameView surface, uint32_t width, uint32_t height,
                               uint32_t swizzle, bool is_8bpc);
   // CPU fallback: untile/convert the guest frontbuffer from memory.
   bool PresentFromGuestMemory(const uint8_t* src, uint32_t width, uint32_t height, uint32_t pitch,
@@ -478,6 +499,7 @@ class NativeCommandProcessor : public CommandProcessor,
     // Where draw time went: textures (their loads included), geometry,
     // constants and descriptor sets, render targets, pipelines (DrawGuest);
     // memexport draws run on the CPU, solid fills.
+    bool profile_phases = false;
     uint64_t phase_ns[7] = {};
     uint64_t thread_cpu_ns = 0;  // GPU thread CPU time at the last swap
     // This stats window.
@@ -485,6 +507,22 @@ class NativeCommandProcessor : public CommandProcessor,
     double max_ms = 0, total_ms = 0, fence_ms = 0, draw_ms = 0, copy_ms = 0, swap_ms = 0;
     double busy_ms = 0;  // GPU thread CPU time (the rest of "other" is waiting for the game)
     double phase_ms[7] = {};  // phase_ns summed over the window
+  };
+  // Only debug logs consume this breakdown. Keep the aggregate draw,
+  // resolve, fence and swap timers for the FPS overlay at all log levels.
+  struct PhaseNs {
+    using Clock = std::chrono::steady_clock;
+    uint64_t* counter;
+    Clock::time_point start;
+    PhaseNs(FrameTiming& frame, size_t index)
+        : counter(frame.profile_phases ? &frame.phase_ns[index] : nullptr) {
+      if (counter) start = Clock::now();
+    }
+    ~PhaseNs() {
+      if (counter) {
+        *counter += std::chrono::duration_cast<std::chrono::nanoseconds>(Clock::now() - start).count();
+      }
+    }
   };
   FrameTiming frame_timing_;
   void EndFrameTiming();

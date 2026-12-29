@@ -35,8 +35,8 @@ fun git(vararg args: String): String = try {
 
 android {
     namespace = "org.asurawrath.recompiled"
-    compileSdk = 35
-    ndkVersion = "28.2.13676358"
+    compileSdk = 36
+    ndkVersion = "29.0.14206865"
 
     defaultConfig {
         applicationId = "org.asurawrath.recompiled"

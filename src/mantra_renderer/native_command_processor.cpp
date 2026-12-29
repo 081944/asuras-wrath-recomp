@@ -1478,6 +1478,19 @@ void NativeCommandProcessor::WriteRegistersFromMem(uint32_t start_index, uint32_
     }
     TracePsConstantWrite(start_index, values.data(), num_registers, base);
   }
+#if defined(__ANDROID__)
+  // Float constants have no register side effects. Preserve the SDK's
+  // volatile stores and byte order, without a virtual dispatch per word.
+  constexpr uint32_t end = XE_GPU_REG_SHADER_CONSTANT_511_W + 1;
+  if (start_index >= XE_GPU_REG_SHADER_CONSTANT_000_X && start_index < end &&
+      num_registers <= end - start_index) {
+    volatile uint32_t* dst = &register_file_->values[start_index];
+    for (uint32_t i = 0; i < num_registers; ++i) {
+      dst[i] = rex::memory::load_and_swap<uint32_t>(base + i);
+    }
+    return;
+  }
+#endif
   in_register_range_write_ = true;
   CommandProcessor::WriteRegistersFromMem(start_index, base, num_registers);
   in_register_range_write_ = false;
@@ -1553,7 +1566,7 @@ bool NativeCommandProcessor::IssueDraw(xenos::PrimitiveType prim_type, uint32_t 
       indices.is_32bit = index_buffer_info->format == xenos::IndexFormat::kInt32;
       indices.endianness = index_buffer_info->endianness;
     }
-    ScopedNs memexport_timer{frame_timing_.phase_ns[5]};
+    PhaseNs memexport_timer{frame_timing_, 5};
     const bool ran = mantra::RunMemExportDraw(
         *register_file_, *memory_, *mvs, index_count, index_buffer_info ? &indices : nullptr,
         memexport_stats_,
@@ -1572,7 +1585,7 @@ bool NativeCommandProcessor::IssueDraw(xenos::PrimitiveType prim_type, uint32_t 
   const char* outcome = "fill";
   SolidFillResult fill;
   {
-    ScopedNs fill_timer{frame_timing_.phase_ns[6]};
+    PhaseNs fill_timer{frame_timing_, 6};
     fill = TrySolidFill(prim_type, edram_mode, index_count, index_buffer_info != nullptr);
   }
   if (fill == SolidFillResult::kNotSolidFill) {
@@ -2258,11 +2271,45 @@ void NativeCommandProcessor::TraceDraw(xenos::PrimitiveType prim_type, uint32_t 
   MANTRA_FRAME_TRACE("  ps{}", constants);
 }
 
+void NativeCommandProcessor::RecordFrameHistory() {
+  const auto& g = guest_draw_stats_;
+  const auto& t = texture_cache_.stats();
+  const FrameCounters now{g.drawn, constant_stats_.no_translation, g.skipped_pending_pipeline,
+                          g.failed_pipeline, g.skipped_geometry, draw_stats_.resolves_failed,
+                          t.resolve_mismatches, t.unsupported + t.failures};
+  const auto& p = previous_counts_;
+  current_frame_.counts = {now.drawn - p.drawn, now.missing - p.missing,
+                           now.pending - p.pending, now.failed - p.failed,
+                           now.geometry - p.geometry, now.resolves - p.resolves,
+                           now.mismatches - p.mismatches, now.placeholders - p.placeholders};
+  previous_counts_ = now;
+  current_frame_.time_ms = std::chrono::duration_cast<std::chrono::milliseconds>(
+      std::chrono::system_clock::now().time_since_epoch()).count();
+  const uint64_t frame = swap_stats_.swaps;
+  const uint64_t capacity = frame_history_.size();
+  frame_history_[frame % capacity] = current_frame_;
+  current_frame_ = {};
+  if (trace_file_.empty() || frame != trace_swap_) return;
+  MANTRA_FRAME_TRACE("history frame unix_ms draws missing pending failed geometry_skip "
+                     "resolve_fail format_fallback placeholder first_missing_vs/ps "
+                     "first_pending_vs/ps color_sequence");
+  for (uint64_t i = frame > capacity ? frame - capacity + 1 : 1; i <= frame; ++i) {
+    const auto& h = frame_history_[i % capacity];
+    const auto& c = h.counts;
+    MANTRA_FRAME_TRACE("history {} {} {} {} {} {} {} {} {} {} {:016X}/{:016X} "
+                       "{:016X}/{:016X} {:016X}",
+                       i, h.time_ms, c.drawn, c.missing, c.pending, c.failed, c.geometry,
+                       c.resolves, c.mismatches, c.placeholders, h.missing_vs, h.missing_ps,
+                       h.pending_vs, h.pending_ps, h.color_passes);
+  }
+}
+
 void NativeCommandProcessor::IssueSwap(uint32_t frontbuffer_ptr, uint32_t frontbuffer_width,
                                        uint32_t frontbuffer_height) {
   EndFrameTiming();
   ScopedNs swap_timer{frame_timing_.swap_ns};
   ++swap_stats_.swaps;
+  RecordFrameHistory();
   if (swap_stats_.swaps == kGuardStableSwaps) {
     WritePipelineGuard(false);  // this driver got through the start
   }
@@ -2427,10 +2474,8 @@ void NativeCommandProcessor::IssueSwap(uint32_t frontbuffer_ptr, uint32_t frontb
 
   bool presented;
   if (use_gpu) {
-    // Settings › Enhancements › FXAA: the frame itself, so captures,
-    // traces and the blurred sides show it too.
-    upscale_pass_.ApplyFxaa(surface->image, surface->view, surface->write_count, *this);
-    presented = PresentResolvedSurface(*surface, width, height, fetch.swizzle, is_8bpc);
+    auto frame = upscale_pass_.ApplyFxaa(surface->image, surface->view, surface->write_count, *this);
+    presented = PresentResolvedSurface(frame, width, height, fetch.swizzle, is_8bpc);
     swap_stats_.presented_gpu += presented;
     // MANTRA_CAPTURE_DIR: dump the frame and the resolved surfaces every
     // MANTRA_CAPTURE_EVERY (default 150) swaps.
@@ -2452,13 +2497,13 @@ void NativeCommandProcessor::IssueSwap(uint32_t frontbuffer_ptr, uint32_t frontb
     }();
     if (presented && capture_dir && *capture_dir && capture_to) {
       if (swap_stats_.swaps >= capture_from && swap_stats_.swaps <= capture_to) {
-        CaptureSurface(*surface, width, height, fetch.swizzle,
+        CaptureImage(frame.image, frame.image.format, width, height, fetch.swizzle,
                        fmt::format("frame_{:06}", swap_stats_.swaps));
       }
     } else if (presented && capture_dir && *capture_dir &&
         (swap_stats_.swaps % capture_every == 0 ||
          (trace_swap_ && swap_stats_.swaps == trace_swap_))) {
-      CaptureSurface(*surface, width, height, fetch.swizzle,
+      CaptureImage(frame.image, frame.image.format, width, height, fetch.swizzle,
                      fmt::format("frame_{:06}", swap_stats_.swaps));
       resolved_surfaces_.ForEach([&](mantra::ResolvedSurface& other) {
         if (&other != surface && other.write_count) {
@@ -2472,7 +2517,7 @@ void NativeCommandProcessor::IssueSwap(uint32_t frontbuffer_ptr, uint32_t frontb
     // next to its log.
     if (presented && !trace_picture_.empty() && swap_stats_.swaps == trace_swap_) {
       // Enlarged to the window by the upscaler: that too, next to it.
-      if (mantra::TrackedImage* enlarged = upscale_pass_.Output(surface->view);
+      if (mantra::TrackedImage* enlarged = upscale_pass_.Output(frame.view);
           enlarged && last_present_enlarged_) {
         std::filesystem::path window_path = trace_picture_;
         window_path.replace_filename(window_path.stem().string() + "_window" +
@@ -2480,7 +2525,7 @@ void NativeCommandProcessor::IssueSwap(uint32_t frontbuffer_ptr, uint32_t frontb
         CaptureImage(*enlarged, enlarged->format, enlarged->width, enlarged->height,
                      fetch.swizzle, {}, window_path);
       }
-      CaptureSurface(*surface, width, height, fetch.swizzle, {}, trace_picture_);
+      CaptureImage(frame.image, frame.image.format, width, height, fetch.swizzle, {}, trace_picture_);
       trace_picture_.clear();
     }
   } else {
@@ -2530,7 +2575,7 @@ mantra::TrackedImage GuestOutputImage(
 
 }  // namespace
 
-bool NativeCommandProcessor::PresentResolvedSurface(mantra::ResolvedSurface& surface,
+bool NativeCommandProcessor::PresentResolvedSurface(mantra::UpscalePass::FrameView surface,
                                                     uint32_t width, uint32_t height,
                                                     uint32_t swizzle, bool is_8bpc) {
   ui::Presenter* presenter = graphics_system_->presenter();
@@ -3152,6 +3197,8 @@ void NativeCommandProcessor::EndFrameTiming() {
                   ThreadProfileEveryFrame() ? threads.Busiest(g_frame_threads, total, 5) : "");
     }
   }
+  auto* logger = rex::GetLoggerRaw(rex::log::gpu_mantra());
+  t.profile_phases = logger && logger->should_log(spdlog::level::debug);
   t.last_swap = now;
   t.fence_ns = t.draw_ns = t.copy_ns = t.swap_ns = 0;
   std::fill(std::begin(t.phase_ns), std::end(t.phase_ns), uint64_t(0));
@@ -3208,15 +3255,19 @@ void NativeCommandProcessor::ReportSwapStats() {
                 (t.draw_ms - t.copy_ms - phases) / n);
     std::fill(std::begin(t.phase_ms), std::end(t.phase_ms), 0.0);
     // Where the CPU went: the GPU thread's share, then the busiest threads.
-    const ThreadTimes threads = ThreadTimes::Sample();
-    if (g_window_threads_time.time_since_epoch().count()) {
-      const double wall = std::chrono::duration<double, std::milli>(now - g_window_threads_time).count();
-      MANTRA_DEBUG("cpu: gpu thread busy {:.1f} ms per frame ({:.0f}%); busiest threads: {}",
-                  t.busy_ms / n, 100.0 * t.busy_ms / std::max(t.total_ms, 1e-3),
-                  threads.Busiest(g_window_threads, wall, 6));
+    if (t.profile_phases) {
+      const ThreadTimes threads = ThreadTimes::Sample();
+      if (g_window_threads_time.time_since_epoch().count()) {
+        const double wall = std::chrono::duration<double, std::milli>(now - g_window_threads_time).count();
+        MANTRA_DEBUG("cpu: gpu thread busy {:.1f} ms per frame ({:.0f}%); busiest threads: {}",
+                    t.busy_ms / n, 100.0 * t.busy_ms / std::max(t.total_ms, 1e-3),
+                    threads.Busiest(g_window_threads, wall, 6));
+      }
+      g_window_threads = threads;
+      g_window_threads_time = now;
+    } else {
+      g_window_threads_time = {};
     }
-    g_window_threads = threads;
-    g_window_threads_time = now;
     ReportGpuProfile(double(t.frames));
     draw_pipelines_.SaveCacheIfChanged();
     t.frames = t.over_50 = t.over_100 = 0;
